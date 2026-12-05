@@ -325,7 +325,7 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--bg); padd
   <div class="ask-log" id="askLog"></div>
 </div>
 
-<footer class="wrap">Source: <i>Formal Verification: An Essential Toolkit for Modern VLSI Design</i>, 2nd ed. (2023). Narration uses your browser's built-in speech voice; Chrome and Edge usually have the most natural ones.</footer>
+<footer class="wrap">Narration uses your browser's built-in speech voice; Chrome and Edge usually have the most natural ones.</footer>
 
 <script>
 (() => {
@@ -405,7 +405,7 @@ const L1_SCENES = [
     `By the end of this lesson, you'll be able to explain what formal verification is, where it fits in a chip design flow, what its limits are, and the tricks engineers use to scale it.`
   ],
   draw(r) {
-    const hd = head(r, 'LESSON 1  ·  CHAPTER 1', 'Why formal verification?', 50); on(0, hd);
+    const hd = head(r, 'LESSON 1', 'Why formal verification?', 50); on(0, hd);
     // page 1: two words
     const sim = rvG(r);
     T(sim, 60, 172, 'Simulation = one chosen test at a time', 'td', 20);
@@ -450,7 +450,7 @@ const L1_SCENES = [
 {
   title: 'Darts versus a paint roller',
   say: [
-    `Here is the book's definition. Formal verification is the use of tools that mathematically analyze the space of possible behaviors of a design, rather than computing results for particular values.`,
+    `Here is a standard definition. Formal verification is the use of tools that mathematically analyze the space of possible behaviors of a design, rather than computing results for particular values.`,
     `Let's unpack that. A behavior is one complete run of the design: the inputs you give it, cycle by cycle, and everything it does in response.`,
     `The space of possible behaviors is the set of all such runs. Picture it as this target, where every point is one possible run of the design.`,
     `Simulation computes results for particular values. It is like throwing darts. Each test is one dart, and it lands on one point.`,
@@ -555,21 +555,21 @@ const L1_SCENES = [
 {
   title: 'A true story: the sea of gates',
   say: [
-    `Now a true story from the book. One of the authors, Erik, was working in a circuit research lab at Intel.`,
+    `Now a true story from industry. A verification engineer was working in a circuit research lab at a large chip company.`,
     `A colleague needed a small logic block. Its required behavior was written as a truth table: a list of every input combination, and the output the block must give for each one.`,
     `Here the inputs are four bits, a, b, c and d, so there are two to the four, sixteen rows. Each row gives the two outputs, o one and o two.`,
     `To make the block fast and small, the colleague drew it by hand as a sea of gates: many small logic gates, like AND, OR and NOT, wired together and carefully optimized.`,
     `The danger is that in hand optimization it is easy to make one tiny mistake, so that the gates no longer match the table for some row.`,
     `He ran his regression, his usual set of simulation tests, and they passed. But he was nervous, because those tests tried only a few of the possible input rows.`,
     `And the real block had many more inputs than this. With n inputs you need two to the n tests to try every row, and simulating them all would have taken weeks. They had only a few days.`,
-    `So Erik used a formal equivalence tool. Equivalence checking asks one question: do two designs give the same outputs for every possible input? He wrote the truth table directly as RTL, a simple case statement in the design language, and asked the tool to compare it with the hand drawn gates.`,
+    `So the verification engineer used a formal equivalence tool. Equivalence checking asks one question: do two designs give the same outputs for every possible input? The engineer wrote the truth table directly as RTL, a simple case statement in the design language, and asked the tool to compare it with the hand drawn gates.`,
     `A couple of hours later, the answer came back. For every input combination except one, the circuits matched exactly. The mismatch was input one, one, zero, one.`,
     `The designers confirmed that this input was a don't care: a row whose output does not matter for the design. So the hand drawn gates were proven safe.`,
     `This is the power of formal. Not "we ran a lot of tests", but "we checked every case".`
   ],
   draw(r) {
-    const h = G(r); T(h, 60, 52, 'A TRUE STORY FROM THE BOOK', 'eyebrow', 15); T(h, 60, 96, 'The sea of gates', 'td', 36); on(0, h);
-    const lab = rvG(r); T(lab, 560, 200, 'Erik · Intel circuit research lab', 'tb', 18);
+    const h = G(r); T(h, 60, 52, 'A TRUE STORY FROM INDUSTRY', 'eyebrow', 15); T(h, 60, 96, 'The sea of gates', 'td', 36); on(0, h);
+    const lab = rvG(r); T(lab, 560, 200, 'Engineer · circuit research lab', 'tb', 18);
     const spec = ['00','01','01','00','01','10','10','10','01','00','00','00','10','10','00','10'];
     const tbl = rvG(r); const rows = [];
     T(tbl, 66, 128, 'truth table (the spec)', 'tmuted', 14);
@@ -619,7 +619,7 @@ const L1_SCENES = [
 {
   title: 'Advantages, part 1',
   say: [
-    `The book lists six advantages of formal verification. Interviewers love asking about these, so let's go through them one at a time.`,
+    `Formal verification has six big advantages. Interviewers love asking about these, so let's go through them one at a time.`,
     `Advantage one: complete coverage. Coverage means the share of all possible behaviors that you actually checked.`,
     `Simulation checks only the behaviors its tests happen to run: a tiny sliver of this bar. A full formal proof checks every behavior, so its coverage is the whole bar, one hundred percent.`,
     `Advantage two: minimal examples. When formal finds a bug, it gives you a trace: the exact input values, cycle by cycle, from reset to the failure.`,
@@ -675,7 +675,7 @@ const L1_SCENES = [
     `Simulation always stops after a finite number of cycles. If the grant has not come yet, you can't tell whether it is just late, or will never come. So simulation can't truly answer questions about forever or eventually.`,
     `Properties about eventually are called liveness properties: something good must eventually happen. Properties that say something bad never happens are called safety properties. We'll write both in SVA later in this course.`,
     `Advantage six, the philosophical one. The right way to show a design is correct is to prove it meets its specification, the document that says what the design must do. We relied on simulation mostly because, for a long time, there was no practical alternative.`,
-    `And the book's first tip: when you pitch formal to a team, don't only talk about rare bugs and full proofs. Also mention short debug traces, state driven testing, and more coverage for less effort, even without a full proof.`
+    `And a practical tip: when you pitch formal to a team, don't only talk about rare bugs and full proofs. Also mention short debug traces, state driven testing, and more coverage for less effort, even without a full proof.`
   ],
   draw(r) {
     on(0, head(r, 'WHAT FORMAL GIVES YOU  ·  2 OF 2', null));
@@ -726,7 +726,7 @@ const L1_SCENES = [
 {
   title: 'Three ways teams use formal',
   say: [
-    `So how do teams actually use formal in real projects? The book describes three general ways, called usage models. A usage model is simply the goal you have when you run the formal tool.`,
+    `So how do teams actually use formal in real projects? There are three general ways, called usage models. A usage model is simply the goal you have when you run the formal tool.`,
     `Picture all the possible input combinations of a block as this big grid. Every small square is one input pattern. A real block has far more squares than anyone could ever simulate.`,
     `Usage model one is complete coverage. Here formal is the main way the block gets verified. The goal is to prove that every square, every possible behavior, is correct.`,
     `For example, for a thirty two bit adder, the tool proves that SUM always equals A plus B, for all two to the sixty four input pairs. If such a proof had existed for the Pentium divider, the F-DIV bug could not have escaped.`,
@@ -734,7 +734,7 @@ const L1_SCENES = [
     `Then formal supplements simulation. Simulation still runs its tests, these scattered dots. Formal is aimed at a risky area, say the logic around a FIFO becoming full, and explores every input pattern inside that area. That is still exponentially more than random tests can reach.`,
     `Usage model three is design exploration. Here you are not checking correctness at all. You describe a state or an output you want to see, and ask the tool to find a way to get there.`,
     `For example: is there any input that makes the adder's output all ones? You only write the goal. The tool searches from reset, and either shows you a trace, meaning a cycle by cycle input sequence that reaches the goal, or proves the goal is impossible.`,
-    `The book puts it nicely: with formal, you specify the destination, not the journey. In SystemVerilog Assertions, you write such a destination with a cover property, like this one.`
+    `Here is a nice way to put it: with formal, you specify the destination, not the journey. In SystemVerilog Assertions, you write such a destination with a cover property, like this one.`
   ],
   draw(r) {
     on(0, head(r, 'THREE USAGE MODELS', 'What is the goal of the formal run?', 32));
@@ -1020,7 +1020,7 @@ const L1_SCENES = [
   title: 'Tricks to make formal fit',
   say: [
     `Formal tools have one big enemy: size. Every extra flop doubles the number of possible states, so as a design grows, the tool can run out of time or memory before it finds an answer.`,
-    `So engineers use tricks that make the problem smaller, while still finding real bugs. The book lists these nine, and interviewers often ask you to name a few. Let's take them one at a time, each with a small example.`,
+    `So engineers use tricks that make the problem smaller, while still finding real bugs. Here are nine common ones, and interviewers often ask you to name a few. Let's take them one at a time, each with a small example.`,
     `Trick one, state matching, is used in equivalence checking. When synthesis turns RTL into a gate netlist, it keeps every flop. So each flop in the RTL has a matching flop in the netlist.`,
     `Because the flops match one to one, the tool does not have to compare the two designs over time. It only compares the small cloud of logic that feeds each pair of matched flops. Many small checks instead of one huge one. That is why RTL to gate checks scale to a whole chip.`,
     `Trick two, bounded proofs. Instead of proving a property for all time, the tool proves that it cannot fail within, say, twenty clock cycles after reset.`,
@@ -1153,7 +1153,7 @@ const L1_SCENES = [
     `One practical note for interviews: big teams often keep several formal tools side by side, such as JasperGold, VC Formal and Conformal. Knowing the concepts matters more than one tool's commands.`
   ],
   draw(r) {
-    on(0, head(r, 'IN A TYPICAL CHIP TEAM', 'From the book to the project', 32));
+    on(0, head(r, 'IN A TYPICAL CHIP TEAM', 'From the concepts to the project', 32));
     const keys = ['ABV ≠ formal', 'Signoff FPV', 'Bug hunting', 'Equivalence', 'Complexity', 'Tools'];
     const list = keys.map((t, i) => chipEl(r, 60, 130 + i * 50, 200, 38, t, 'td', 16));
     const X = 290, P = {};
@@ -1588,7 +1588,7 @@ const L1_DRILL = [
     'In simulation the plain form is used, and covers are often turned off in regressions (simulators have an option for this) for speed.']]
 ];
 
-/* ===== Lesson 2: Basic formal verification algorithms (book chapter 2) ===== */
+/* ===== Lesson 2: Basic formal verification algorithms ===== */
 function bddDraw(g, nodes, edges, rad) {
   const r = rad || 22;
   edges.forEach(([a, b, one]) => {
@@ -1705,7 +1705,7 @@ const L2_SCENES = [
 {
   title: 'What is inside a formal tool?',
   say: [
-    `Welcome to lesson two. In lesson one we said that formal tools reason about every possible input at once. Today we open the box and see how they do it. The book's message is simple: it is not magic. It is clever math and clever data structures.`,
+    `Welcome to lesson two. In lesson one we said that formal tools reason about every possible input at once. Today we open the box and see how they do it. The message is simple: it is not magic. It is clever math and clever data structures.`,
     `Every verification method, simulation or formal, has three jobs. The first job is to stimulate the design, which means driving values onto its inputs.`,
     `The second job is to check the results: look at what the design did, and decide whether it was right.`,
     `The third job is to measure coverage: how much of the design's possible behavior did we actually exercise?`,
@@ -1716,7 +1716,7 @@ const L2_SCENES = [
     `Interviewers love asking how BDDs and SAT differ, so by the end of this lesson you will be able to compare them clearly.`
   ],
   draw(r) {
-    on(0, head(r, 'LESSON 2  ·  CHAPTER 2', 'What is inside a formal tool?', 40));
+    on(0, head(r, 'LESSON 2', 'What is inside a formal tool?', 40));
     const magic = chipEl(r, 180, 260, 600, 56, 'not magic: clever math + clever data structures', 'td acc', 20);
     const J = [['1 · Stimulate', 'drive the inputs'], ['2 · Check', 'was the output right?'], ['3 · Measure coverage', 'how much did we exercise?']].map(([t, s], i) => {
       const c = chipEl(r, 60 + i * 300, 128, 240, 46, t, 'td', 18); const g = rvG(r); T(g, 180 + i * 300, 196, s, 'tmuted', 14, { 'text-anchor': 'middle' }); c.sub = g; return c; });
@@ -1753,7 +1753,7 @@ const L2_SCENES = [
 {
   title: 'Sparse truth tables',
   say: [
-    `Let's start with a tiny example from the book: a vending machine that accepts exactly thirty five cents. It takes three kinds of coins: nickels worth five cents, dimes worth ten cents, and quarters worth twenty five cents.`,
+    `Let's start with a tiny example: a vending machine that accepts exactly thirty five cents. It takes three kinds of coins: nickels worth five cents, dimes worth ten cents, and quarters worth twenty five cents.`,
     `How many ways can you pay exactly thirty five cents? A quarter and a dime: twenty five plus ten makes thirty five.`,
     `A quarter and two nickels. Three dimes and a nickel. Two dimes and three nickels.`,
     `One dime and five nickels. Or seven nickels. That is all: just six valid ways to pay.`,
@@ -2481,7 +2481,7 @@ const L2_SCENES = [
 {
   title: 'Full proofs: induction and IC3',
   say: [
-    `Bounded model checking only looks a fixed number of cycles ahead. To prove a property for all time, tools use induction, the same idea as proof by induction in school maths. The book only mentions this briefly in chapter two, but interviewers ask about it all the time.`,
+    `Bounded model checking only looks a fixed number of cycles ahead. To prove a property for all time, tools use induction, the same idea as proof by induction in school maths. Interviewers ask about it all the time.`,
     `Think of a long line of dominoes. If the first one falls, and every falling domino knocks over the next one, then all of them fall, however long the line is.`,
     `For a design there are two checks. The base case: the property holds in the reset state. The inductive step: take any state where the property holds, run one more clock cycle, and the property must still hold. If both checks pass, the property holds forever.`,
     `Let's try it on an example. A three bit counter can hold the values zero to seven. This one counts zero, one, two, up to five, and then wraps back to zero. So it never reaches six or seven. Our property says: the count is never seven.`,
@@ -2765,7 +2765,7 @@ const L2_DRILL = [
     'A <b>reduced ordered</b> BDD merges identical leaves, removes tests whose branches agree, and shares identical sub-graphs.',
     'For a fixed variable order it is <b>canonical</b>: equivalent functions give identical graphs. So equivalence checking becomes a graph (or pointer) comparison, which is why BDDs enabled the first industrial equivalence checkers.']],
   ['Core', 'How does variable ordering affect a BDD, and where do BDDs blow up?',
-   ['The same function can have a tiny or an exponentially large BDD depending on the order. In the book’s mux, the select first gives 3 nodes, a poor order gives 5.',
+   ['The same function can have a tiny or an exponentially large BDD depending on the order. In our mux example, the select first gives 3 nodes, a poor order gives 5.',
     'For integer <b>multipliers</b>, Bryant proved every order gives an exponential BDD. That is why multipliers are black-boxed or verified with other methods.',
     'Finding the optimal order is NP-complete; tools use heuristics such as following circuit structure, trying constants on inputs, and dynamic reordering.']],
   ['Core', 'What is CNF, and how do you turn a gate into clauses?',
@@ -2775,7 +2775,7 @@ const L2_DRILL = [
   ['Core', 'Explain the DPLL algorithm.',
    ['DPLL (Davis-Putnam-Logemann-Loveland) is a backtracking search over variable assignments.',
     '<b>Split</b>: pick a variable, try 0, then 1. Clauses with a true literal are satisfied; a clause with all literals false is a <b>conflict</b>, so backtrack.',
-    '<b>Unit propagation (BCP)</b>: when a clause has only one unassigned literal and the rest are false, that literal is forced. In the book’s example, <code>c</code> alone forces c=1, then b=0, then d=0, with no guessing.',
+    '<b>Unit propagation (BCP)</b>: when a clause has only one unassigned literal and the rest are false, that literal is forced. In our example, <code>c</code> alone forces c=1, then b=0, then d=0, with no guessing.',
     'If every branch conflicts, the formula is UNSAT.']],
   ['Deeper', 'What does CDCL add on top of DPLL?',
    ['<b>Conflict analysis and clause learning</b>: on a conflict, the solver derives a new clause that blocks the cause, so the same bad combination is never tried again.',
@@ -2808,7 +2808,7 @@ const L2_DRILL = [
     'Everything outside the cone is removed before the proof, which can shrink large designs dramatically.',
     'Practical tip: properties that reference signals from many units create huge cones and slow proofs. Keep properties local.']],
   ['Core', 'BDD vs SAT: when would you prefer each?',
-   ['<b>BDD</b>: complete, canonical, great for equivalence and some datapath (the book mentions floating point), but memory can explode and size depends on variable order.',
+   ['<b>BDD</b>: complete, canonical, great for equivalence and some datapath (for example floating point), but memory can explode and size depends on variable order.',
     '<b>SAT</b>: scales to much larger designs, needs no ordering, finds short counterexamples fast. Bounded by itself, full proofs with induction or IC3.',
     'Modern tools run a <b>portfolio</b> of engines in parallel and take whichever finishes first, so the practical skill is reading engine results and helping slow proofs with abstraction or helpers.']],
   ['Core', 'How is equivalence checking turned into a SAT problem?',
@@ -2836,7 +2836,7 @@ const L2_DRILL = [
     'A full proof needs induction, and real properties like this one usually need <b>helper invariants</b> (here, linking the <code>present</code> signal to the lines that really hold the tag) to become inductive.']]
 ];
 
-/* ===== Lesson 3: Introduction to SystemVerilog Assertions (book chapter 3) ===== */
+/* ===== Lesson 3: Introduction to SystemVerilog Assertions ===== */
 /* Examples use a small made-up demo design (arb2, fifo8, tcache); see PUBLIC_SPEC.md. */
 const L3_SCENES = [
 {
@@ -3864,7 +3864,7 @@ const L3_SCENES = [
 {
   title: 'Planning properties: the arbiter example',
   say: [
-    `Knowing the syntax is only half the job. The book stresses that good properties start from a plan: read the specification, list what must be true, and only then write SVA. Let's plan properties for a small arbiter, the one in our demo design. It is a teaching example in the book's style.`,
+    `Knowing the syntax is only half the job. Good properties start from a plan: read the specification, list what must be true, and only then write SVA. Let's plan properties for a small arbiter, the one in our demo design.`,
     `An arbiter shares one resource between several requesters. Ours has two. Each requester raises its request bit, req, and the arbiter answers by raising a grant bit, gnt, for the winner.`,
     `Step one: write the spec as plain sentences. One: at most one grant at a time. Two: a grant only goes to a requester that is asking. Three: every request is granted within four cycles. Four, about the environment: a requester keeps its request high until it is granted.`,
     `Step two: decide what kind of statement each sentence becomes. Sentences about the design's own outputs become asserts. Sentences about the inputs, the world around the design, become assumes. And interesting scenarios that we want to see happen become covers.`,
@@ -3967,7 +3967,7 @@ const L3_SCENES = [
     `Five. Properties add implication. Overlapping implication checks the consequent in the same cycle, and non overlapping implication checks it in the next cycle. When the antecedent is false, the property passes vacuously. And disable iff turns checking off during reset.`,
     `Six. Named sequences and properties let you write a pattern once and reuse it, even with arguments. And every clock edge starts a new attempt, so overlapping threads run side by side.`,
     `Seven. Plan before you write: turn spec sentences into asserts, assumes and covers. Many teams write all of these through their own macros, like our demo macros CHK IMPL and CHK NEXT, so practise expanding a macro in your head.`,
-    `Now open the Interview drill, using the switch at the top of the page, and answer each question out loud. Next lesson: chapter four, formal property verification, where these properties go to work inside a real formal tool.`
+    `Now open the Interview drill, using the switch at the top of the page, and answer each question out loud. Next lesson: formal property verification, where these properties go to work inside a real formal tool.`
   ],
   draw(r) {
     on(0, head(r, 'RECAP', 'Lesson 3 in seven steps', 34));
@@ -3988,7 +3988,7 @@ const L3_SCENES = [
       return { g, rect };
     });
     const next = chipEl(r, 490, 414, 410, 50, 'Next: open ✎ Interview drill  (switch at the top) ↑', 'td acc', 16);
-    const nl = rvG(r); T(nl, 695, 496, 'Lesson 4 · chapter 4: formal property verification', 'tmuted', 14, { 'text-anchor': 'middle' });
+    const nl = rvG(r); T(nl, 695, 496, 'Next: lesson 4 · formal property verification', 'tmuted', 14, { 'text-anchor': 'middle' });
     steps(Array.from({ length: 9 }, (_, k) => [[k]]), f => {
       cards.forEach((c, i) => { vis(c.g, f >= i + 1); tone(c, f === i + 1 ? 'acc' : ''); });
       vis(next.g, f >= 8); tone(next, f >= 8 ? 'acc' : ''); vis(nl, f >= 8);
@@ -4082,18 +4082,18 @@ const L3_DRILL = [
 
 /* ---------- Lessons (one tab each) ---------- */
 const LESSONS = [
-  { id: 'lesson-1', n: 1, tab: 'Lesson 1 · Why formal', chapter: 'chapter 1, why formal verification',
-    kicker: 'FV study · Lesson 1 · Book chapter 1', title: 'Why formal verification?',
-    sub: 'A narrated, animated walk through chapter 1 of Seligman, Schubert & Kumar. Press play and listen. Click any sentence in the transcript to jump there. Practice questions are under Interview drill.',
-    scenes: L1_SCENES, drill: L1_DRILL, drillKey: 'fv-l1-drill', dur: 2757 },
-  { id: 'lesson-2', n: 2, tab: 'Lesson 2 · Inside the tools', chapter: 'chapter 2, basic formal verification algorithms: BDDs, SAT, model checking, BMC, induction',
-    kicker: 'FV study · Lesson 2 · Book chapter 2', title: 'Inside a formal tool',
-    sub: 'A narrated, animated walk through chapter 2: BDDs, SAT, model checking, bounded proofs and induction. Press play and listen. Practice questions are under Interview drill.',
-    scenes: L2_SCENES, drill: L2_DRILL, drillKey: 'fv-l2-drill', dur: 2871 },
-  { id: 'lesson-3', n: 3, tab: 'Lesson 3 · SVA', chapter: 'chapter 3, introduction to SystemVerilog Assertions (SVA): immediate and concurrent assertions, sequences, properties, implication, sampled-value functions',
-    kicker: 'FV study · Lesson 3 · Book chapter 3', title: 'SystemVerilog Assertions',
-    sub: 'A narrated, animated walk through chapter 3: how to write assertions, assumptions and covers in SVA, with worked examples on a small made-up design. Press play and listen. Practice questions are under Interview drill.',
-    scenes: L3_SCENES, drill: L3_DRILL, drillKey: 'fv-l3-drill', dur: 2931 }
+  { id: 'lesson-1', n: 1, tab: 'Lesson 1 · Why formal', chapter: 'why formal verification',
+    kicker: 'FV study · Lesson 1', title: 'Why formal verification?',
+    sub: 'A narrated, animated lesson on why formal verification matters. Press play and listen. Click any sentence in the transcript to jump there. Practice questions are under Interview drill.',
+    scenes: L1_SCENES, drill: L1_DRILL, drillKey: 'fv-l1-drill', dur: 2758 },
+  { id: 'lesson-2', n: 2, tab: 'Lesson 2 · Inside the tools', chapter: 'basic formal verification algorithms: BDDs, SAT, model checking, BMC, induction',
+    kicker: 'FV study · Lesson 2', title: 'Inside a formal tool',
+    sub: 'A narrated, animated lesson on the algorithms inside formal tools: BDDs, SAT, model checking, bounded proofs and induction. Press play and listen. Practice questions are under Interview drill.',
+    scenes: L2_SCENES, drill: L2_DRILL, drillKey: 'fv-l2-drill', dur: 2866 },
+  { id: 'lesson-3', n: 3, tab: 'Lesson 3 · SVA', chapter: 'SystemVerilog Assertions (SVA): immediate and concurrent assertions, sequences, properties, implication, sampled-value functions',
+    kicker: 'FV study · Lesson 3', title: 'SystemVerilog Assertions',
+    sub: 'A narrated, animated lesson on how to write assertions, assumptions and covers in SVA, with worked examples on a small made-up design. Press play and listen. Practice questions are under Interview drill.',
+    scenes: L3_SCENES, drill: L3_DRILL, drillKey: 'fv-l3-drill', dur: 2925 }
 ];
 let LI = 0, SCENES = LESSONS[0].scenes, DRILL = LESSONS[0].drill;
 
@@ -4617,7 +4617,7 @@ score();
     const sc = SCENES[S];
     const context =
       'You are a patient formal verification tutor helping a learner prepare, in depth, for VLSI formal verification interviews. ' +
-      'The learner is studying "Formal Verification: An Essential Toolkit for Modern VLSI Design" (Seligman, Schubert, Kumar), lesson ' + LESSONS[LI].n + ' (' + LESSONS[LI].chapter + '). ' +
+      'The learner is studying formal verification, lesson ' + LESSONS[LI].n + ' (' + LESSONS[LI].chapter + '). ' +
       (useCtx ? 'They are on the scene "' + sc.title + '". Its narration is:\n"""\n' + sc.say.join(' ') + '\n"""\n'
               : 'The doubt can be about any formal verification or chip design topic, not only this lesson.\n') +
       'Answer their doubt clearly in plain text, in under 200 words. No markdown headings or tables; short "- " bullet lines are fine. ' +
