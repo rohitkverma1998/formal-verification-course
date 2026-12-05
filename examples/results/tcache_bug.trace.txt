@@ -1,0 +1,16 @@
+cache_hit_when_present fails; shortest counterexample, 3 cycles (0 = reset cycle)
+
+cycle               0      1      2
+rst                 1      0      0
+fill                0      1      1
+flush               0      0      0
+lookup_valid        0      0      1
+fill_way           01     11     10
+fill_tag            0      0      0
+lookup_tag         70     72      0
+hit_vec          0000   0000   0000
+line_valid       0000   0000   1000
+tag[0]            128    128    128
+tag[1]             74     74     74
+tag[2]             78     78     78
+tag[3]              0      0      0

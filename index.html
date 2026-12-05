@@ -327,7 +327,6 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--bg); padd
 
 <footer class="wrap">Source: <i>Formal Verification: An Essential Toolkit for Modern VLSI Design</i>, 2nd ed. (2023). Narration uses your browser's built-in speech voice; Chrome and Edge usually have the most natural ones.</footer>
 
-
 <script>
 (() => {
 /* ---------- SVG helpers ---------- */
@@ -1232,7 +1231,13 @@ const L1_SCENES = [
     `Let's watch it on a waveform. In cycles one and two, lookup valid is low, so the left side is false and the property passes without checking anything. That kind of pass is called a vacuous pass.`,
     `In cycle three, all three conditions are true, and the hit vector has one bit set, so the check passes. In cycle five, the conditions are true again, but the hit vector is all zeros. That is a failure, and the tool reports it at cycle five.`,
     `In simulation, this assertion is checked on every clock of every test that runs. That is assertion based verification. A formal tool would instead try to prove it for every possible input sequence. Same property, two ways to check it.`,
-    `If a formal tool proves it, no input sequence can ever make the cache miss a present tag. If the proof fails, the tool gives you a short waveform, like the one we just read, showing exactly how.`
+    `If a formal tool proves it, no input sequence can ever make the cache miss a present tag. If the proof fails, the tool gives you a short waveform, like the one we just read, showing exactly how.`,
+    `Let's actually do that, with a real tool. E B M C is a free, open source formal tool. We gave it our toy cache and this exact property, and asked for a full proof. You can run the same files yourself; they are on the course website.`,
+    `The answer: PROVED. That means the tool considered every possible sequence of inputs, starting from reset and going on forever, and found no way for the cache to miss a present tag. On a design this small, it took well under a second.`,
+    `Now we plant a bug on purpose. In the buggy version, way three compares the requested tag against the tag stored in way two, instead of its own. That is a typical copy and paste mistake. Then we run the same check again.`,
+    `This time the answer is REFUTED. That means: the property is false, and here is a counterexample that proves it. And the shortest counterexample is just three clock cycles long, where cycle zero is the reset cycle.`,
+    `Let's read it. Cycle zero is reset. In cycle one, the cache fills way three with tag zero. In cycle two, way three is valid and holds tag zero, and a lookup asks for tag zero, with no flush. So the left side is true. But the hit vector is all zeros: a miss. The property fails at cycle two.`,
+    `Why the miss? The buggy way three compared tag zero against way two's tag, which is seventy eight. Notice the other values, like the lookup tags in cycles zero and one: the tool picked them freely, because they do not matter for this failure. When you read a real counterexample, start with the signals the property talks about.`
   ],
   draw(r) {
     on(0, head(r, 'A WORKED ASSERTION · DEMO DESIGN', 'cache_hit_when_present', 28));
@@ -1311,7 +1316,23 @@ const L1_SCENES = [
     T(sv, 480, 250, 'same property, two ways to check it', 'td acc', 18, { 'text-anchor': 'middle' });
     const fin = rvG(r);
     chipText(fin, 60, 290, 410, 56, 'PROVEN: it can never miss a present tag', 'tb pass', 15); chipText(fin, 490, 290, 410, 56, 'FAILS: a short waveform shows how', 'tb fail', 15);
-    steps(Array.from({ length: 14 }, (_, k) => [[k]]), f => {
+    // page 4: the same property on a real tool (EBMC), proof, then a planted bug and its counterexample
+    const CMD = 'ebmc tcache.sv tcache_props.sv tcache_formal.sv --top tcache_formal --reset tcache_formal.rst==1';
+    const run1 = runBox(r, 60, 120, 840, CMD + ' --k-induction', [['cache_hit_when_present', 'running …']]);
+    const prv = rvG(r); chipText(prv, 60, 222, 840, 50, 'PROVED = true for every input sequence, from reset, forever (a full proof)', 'tb pass', 16);
+    const bugC = code(60, 290, 840, 'tcache.sv, built with -D BUG  ·  a planted copy-and-paste bug', [
+      'correct:  hit_vec[w] = lookup_valid && line_valid[w] && (tag[w] == lookup_tag);',
+      'BUG:      hit_vec[3] = lookup_valid && line_valid[3] && (tag[2] == lookup_tag);'
+    ], 13.5);
+    const ref = chipEl(r, 60, 116, 840, 36, 'run again with -D BUG  →  cache_hit_when_present: REFUTED  ·  shortest counterexample: 3 cycles', 'td fail', 15); tone(ref, 'bad');
+    const tr = traceGrid(r, 60, 160, 840, 'the real counterexample from EBMC · one column per clock cycle · cycle 0 = reset', [
+      ['rst', [1, 0, 0]], ['fill', [0, 1, 1]], ['fill_way', [1, 3, 2]], ['fill_tag', [0, 0, 0]],
+      ['lookup_valid', [0, 0, 1]], ['lookup_tag', [70, 72, 0]], ['flush', [0, 0, 0]],
+      ['line_valid[3]', [0, 0, 1]], ['tag[3]', [0, 0, 0]], ['tag[2]', [78, 78, 78]], ['hit_vec', ['0000', '0000', '0000']]], 170);
+    const tm1 = tr.mark(1, 'accent'), tm2 = tr.mark(2, 'fail'), tr8 = tr.rowMark(8), tr9 = tr.rowMark(9, 'fail');
+    const tx1 = rvG(r); T(tx1, 60, 510, 'cycle 1: fill way 3 with tag 0  →  cycle 2: lookup tag 0 hits a valid way 3 … yet hit_vec = 0000', 'tb fail', 15);
+    const tx2 = rvG(r); T(tx2, 60, 510, 'buggy way 3 compares 0 with tag[2] = 78  →  miss.  Other values were picked freely by the tool.', 'tb fail', 15);
+    steps(Array.from({ length: 20 }, (_, k) => [[k]]), f => {
       vis(intro.g, f === 0); vis(bg1, f === 1 || f === 2); vis(bg2, f === 2);
       const p2 = f >= 3 && f <= 9; vis(C.g, p2);
       Object.entries(ex).forEach(([k, g]) => vis(g, +k === f));
@@ -1323,7 +1344,12 @@ const L1_SCENES = [
         const lit = (f === 10 && i < 2) || (f === 11 && (i === 2 || i === 4));
         o.box.setAttribute('style', !lit ? '' : o.v === 'PASS' ? 'fill: var(--pass-wash); stroke: var(--pass)' : o.v === 'FAIL' ? 'fill: var(--fail-wash); stroke: var(--fail)' : 'fill: var(--accent-wash); stroke: var(--accent)');
       });
-      vis(sv, f >= 12); vis(fin, f >= 13);
+      vis(sv, f >= 12 && f <= 13); vis(fin, f === 13);
+      vis(run1.g, f >= 14 && f <= 16); runSet(run1, 0, f >= 15 ? 'PROVED' : 'running …'); vis(prv, f === 15);
+      vis(bugC.g, f === 16);
+      vis(ref.g, f >= 17); vis(tr.g, f >= 17);
+      showEl(tm1, f === 18); showEl(tm2, f >= 18); showEl(tr8, f === 19); showEl(tr9, f === 19);
+      vis(tx1, f === 18); vis(tx2, f === 19);
     });
   }
 },
@@ -1341,7 +1367,8 @@ const L1_SCENES = [
     `Why? A formal tool might reach the target in a dead end state, a state with no legal next step under the constraints. That would be a fake hit, because no real run could get there and continue. Asking for two more cycles rules that out.`,
     `Each copy of the cover gets its own name in the design hierarchy: WAY zero dot way valid c, WAY one dot way valid c, and so on. The generate loop's name becomes part of the path, so a report tells you exactly which way was never filled.`,
     `Covers are often switched off in the big nightly regressions, to save time, and switched on only for coverage runs. Simulators have an option to disable covers; your tool's manual gives its exact name.`,
-    `In a coverage report you then see one line per way: hit, with the cycle where it was first reached, or not hit. A way that is never hit is the first place to look for a bug.`
+    `In a coverage report you then see one line per way: hit, with the cycle where it was first reached, or not hit. A way that is never hit is the first place to look for a bug.`,
+    `Here is the real result for these four covers, from the free tool E B M C, on our toy cache. For a cover, this tool says PROVED when it found a trace from reset that reaches the target. So here PROVED means: reachable, hit. All four ways can become valid. Other tools may print covered or reached instead; the meaning is the same.`
   ],
   draw(r) {
     on(0, head(r, 'A WORKED COVER · DEMO DESIGN', 'WAY[w].way_valid_c', 28));
@@ -1412,8 +1439,12 @@ const L1_SCENES = [
     const rep = rvG(r); T(rep, 60, 160, 'coverage report', 'td acc', 17);
     [['WAY[0].way_valid_c', 'HIT · first at cycle 3', 'pass'], ['WAY[1].way_valid_c', 'HIT · first at cycle 5', 'pass'], ['WAY[2].way_valid_c', 'HIT · first at cycle 6', 'pass'], ['WAY[3].way_valid_c', 'NOT HIT → look here first', 'fail']]
       .forEach(([a, b, c], i) => { R(rep, 60, 176 + i * 46, 840, 40, 'chip', 6); T(rep, 76, 176 + i * 46 + 26, a, 'tm', 15); T(rep, 480, 176 + i * 46 + 26, b, 'tb ' + c, 15); });
+    const run2 = runBox(r, 60, 150, 840, 'ebmc tcache.sv tcache_props.sv tcache_formal.sv --top tcache_formal --reset tcache_formal.rst==1 --bound 10',
+      [0, 1, 2, 3].map(w => ['WAY[' + w + '].way_valid_c', 'PROVED']));
+    const r2n = rvG(r); T(r2n, 60, 340, 'for a cover, PROVED = a trace from reset reaches the target  →  every way can become valid ✓', 'tb pass', 16);
+    T(r2n, 60, 370, 'other tools say “covered” or “reached”: same meaning', 'tmuted', 14);
     marks.forEach(m => r.appendChild(m));  // highlights above the code panels
-    steps(Array.from({ length: 12 }, (_, k) => [[k]]), f => {
+    steps(Array.from({ length: 13 }, (_, k) => [[k]]), f => {
       vis(ac, f <= 1); vis(cv, f === 1); vis(hitC.g, f === 1); vis(unrC.g, f === 1);
       vis(C1.g, f >= 2 && f <= 4); vis(copies, f === 2); vis(args, f === 3); vis(allE, f === 4);
       vis(C2.g, f >= 5 && f <= 8); vis(m5, f === 5); vis(m6, f === 6); vis(m7, f === 7); vis(m8, f === 8);
@@ -1422,6 +1453,7 @@ const L1_SCENES = [
         5: [[C2, 1, 'name``_c: cover property (@(posedge clk) disable iff (rst)']],
         6: [[C2, 4, '(expr) ##2 1']], 7: [[C2, 4, '##2 1']], 8: [[C2, 4, '##2 1']] }[f] || []);
       vis(nm, f === 9); vis(kn, f === 10); vis(rep, f === 11);
+      vis(run2.g, f === 12); vis(r2n, f === 12);
     });
   }
 },
@@ -1626,6 +1658,48 @@ function chipText(p, x, y, w, h, text, cls, size) {
   R(p, x, y, w, h, 'chip', 8);
   T(p, x + w / 2, y + h / 2 + (size || 17) * 0.35, text, cls || 'tm', size || 17, { 'text-anchor': 'middle' });
 }
+// A real run of the free EBMC tool: the command, then one line per property with its status.
+// rows = [[name, status], ...]; runSet(box, i, status) changes a status later.
+const RUN_CLS = s => /^REFUTED/.test(s) ? 'td fail' : /^PROVED/.test(s) ? 'td pass' : /^INCONCLUSIVE/.test(s) ? 'td acc' : 'tmuted';
+function runBox(p, x, y, w, cmd, rows, label) {
+  const g = rvG(p), lh = 25, h = 56 + rows.length * lh;
+  R(g, x, y, w, h, 'chip', 8);
+  T(g, x + 14, y + 20, label || 'real run · EBMC, a free open-source formal tool · files on the course website', 'tmuted', 12.5);
+  T(g, x + 14, y + 42, '$ ' + cmd, 'tm', Math.min(12, (w - 30) / ((cmd.length + 2) * 0.62)), { style: 'white-space:pre' });
+  const els = rows.map(([name, status], i) => {
+    const yy = y + 46 + lh * (i + 1);
+    T(g, x + 30, yy, name, 'tm', 14.5, { style: 'white-space:pre' });
+    return T(g, x + w - 16, yy, status, RUN_CLS(status), 15, { 'text-anchor': 'end' });
+  });
+  return { g, els, h };
+}
+function runSet(box, i, status) { box.els[i].textContent = status; box.els[i].setAttribute('class', RUN_CLS(status)); }
+// A real counterexample: one column per clock cycle (cycle 0 = reset). rows = [[name, values], ...].
+// mark(c, colour) returns a box around column c, hidden until shown with vis-style display toggling.
+function traceGrid(p, x, y, w, title, rows, lw) {
+  const g = rvG(p), n = rows[0][1].length, LW = lw || 140, RH = 24, CW = Math.min(90, (w - LW - 16) / n);
+  const h = 38 + (rows.length + 1) * RH;
+  R(g, x, y, w, h, 'box', 10);
+  T(g, x + 14, y + 20, title, 'tmuted', 12.5);
+  const top = y + 28;
+  T(g, x + 14, top + 17, 'cycle', 'tmuted', 13);
+  for (let c = 0; c < n; c++) T(g, x + LW + c * CW + CW / 2, top + 17, String(c), 'tmuted', 13, { 'text-anchor': 'middle' });
+  const cells = rows.map(([name, vals], i) => {
+    const yy = top + RH * (i + 1) + 17;
+    T(g, x + 14, yy, name, 'tm', 14);
+    return vals.map((v, c) => T(g, x + LW + c * CW + CW / 2, yy, String(v), 'tm', 14, { 'text-anchor': 'middle' }));
+  });
+  const mark = (c, col) => {
+    const m = R(g, x + LW + c * CW + 3, top + 2, CW - 6, RH * (rows.length + 1) + 2, 'hlbox', 6);
+    m.setAttribute('style', 'stroke: var(--' + (col || 'fail') + '); stroke-width: 2.5'); m.style.display = 'none'; return m;
+  };
+  const rowMark = (i, col) => {
+    const m = R(g, x + 6, top + RH * (i + 1) + 1, w - 12, RH, 'hlbox', 5);
+    m.setAttribute('style', 'stroke: var(--' + (col || 'accent') + '); stroke-width: 2'); m.style.display = 'none'; return m;
+  };
+  return { g, h, cells, mark, rowMark };
+}
+const showEl = (m, v) => { m.style.display = v ? '' : 'none'; };
 
 const L2_SCENES = [
 {
@@ -2325,7 +2399,11 @@ const L2_SCENES = [
     `Depth three: can the count be three at cycle three? Yes. SAT finds an assignment: go is one at cycles zero, one and two. That assignment is the counterexample trace: the count goes zero, one, two, three.`,
     `Because BMC tries depth zero, then one, then two, and so on, the first failure it finds is always the shortest possible counterexample. Short traces are much easier to debug.`,
     `Now imagine we had stopped at depth two. The tool would report: proven to bound two. That means every possible input sequence of up to two cycles was checked, which is like running an exponential number of simulations at once.`,
-    `But proven to bound two is not a full proof. Here the bug was waiting at cycle three. A bounded result only promises: no bug within this many cycles. Whether the bound is deep enough is a question we will come back to in later lessons.`
+    `But proven to bound two is not a full proof. Here the bug was waiting at cycle three. A bounded result only promises: no bug within this many cycles. Whether the bound is deep enough is a question we will come back to in later lessons.`,
+    `Now let's run bounded model checking on a real tool. Our demo design has an eight entry FIFO, which stands for first in, first out: values leave in the same order they arrived. A write pointer marks the slot for the next value in, a read pointer marks the next value out, and a counter says how many values are stored.`,
+    `The property says: when the FIFO is full, the two pointers point to the same slot. We gave it to E B M C, the free tool, with a bound of twenty cycles. The answer: PROVED up to bound twenty. Notice the careful wording. It means no failure within twenty cycles, not a full proof, exactly as we just discussed.`,
+    `Then we planted a bug: when a push and a pop happen in the same cycle, the buggy counter goes down by one, instead of staying the same. Now the answer is REFUTED. We raised the bound one step at a time, just like the depths before, and the first failure appeared at depth eleven. So eleven cycles is the shortest possible counterexample.`,
+    `Let's read the trace. Ignore cycle zero: reset is on, and the registers still show leftover values. Then pushes fill the FIFO up to four. In cycle five, a push and a pop arrive together. Both pointers move, so the FIFO really still holds four values, but the buggy counter drops to three. At cycle eleven the counter reaches eight, so full goes high. But the write pointer is two and the read pointer is one. They do not meet, and the property fails.`
   ],
   draw(r) {
     on(0, head(r, 'UNROLLING TIME', 'Bounded model checking (BMC)', 32));
@@ -2348,7 +2426,32 @@ const L2_SCENES = [
     const bnd = T(r, 60, 400, '', 'td pass', 17);
     const bug = chipEl(r, 60, 426, 840, 40, 'bug waiting at cycle 3  ⇒  bounded ≠ full proof', 'td fail', 16); tone(bug, 'bad');
     const foot = rvG(r); T(foot, 60, 500, 'A bounded result promises only: no bug within this many cycles.', 'tb', 17);
-    steps([[[0]], [[1]], [[2], [2.1, 2600], [2.2, 1800], [2.3, 1800]], [[3]], [[4]], [[5]], [[6]], [[7]], [[8]], [[9]], [[10]]], f => {
+    // real run on the demo FIFO
+    const ff = rvG(r);
+    T(ff, 60, 140, 'demo design · fifo8.sv · an 8-entry FIFO (first in, first out)', 'tmuted', 14);
+    for (let i = 0; i < 8; i++) { R(ff, 140 + i * 80, 190, 70, 56, 'box', 6).setAttribute('style', i < 4 ? 'fill: var(--accent-wash); stroke: var(--accent)' : ''); T(ff, 175 + i * 80, 224, i < 4 ? 'v' + i : '', 'tm', 15, { 'text-anchor': 'middle' }); T(ff, 175 + i * 80, 182, String(i), 'tmuted', 12, { 'text-anchor': 'middle' }); }
+    arrow(ff, 175, 300, 175, 252, 0, 4); T(ff, 175, 320, 'rd_ptr = 0', 'tm', 14, { 'text-anchor': 'middle' }); T(ff, 175, 340, 'next value out', 'tmuted', 12.5, { 'text-anchor': 'middle' });
+    arrow(ff, 495, 300, 495, 252, 0, 4); T(ff, 495, 320, 'wr_ptr = 4', 'tm', 14, { 'text-anchor': 'middle' }); T(ff, 495, 340, 'slot for the next value in', 'tmuted', 12.5, { 'text-anchor': 'middle' });
+    chipText(ff, 640, 290, 200, 44, 'count = 4', 'tm acc', 16);
+    T(ff, 60, 410, 'full = (count == 8)   ·   empty = (count == 0)', 'tb', 16);
+    const FCMD = 'ebmc fifo8.sv fifo8_props.sv fifo8_formal.sv --top fifo8_formal --reset fifo8_formal.rst==1 --bound 20';
+    const fp = rvG(r); T(fp, 60, 140, 'full_ptrs_meet:  full |-> wr_ptr == rd_ptr      “when full, the pointers meet”', 'tm', 14.5, { style: 'white-space:pre' });
+    const fr1 = runBox(r, 60, 160, 840, FCMD, [['full_ptrs_meet', 'PROVED up to bound 20']]);
+    const fr1n = rvG(r); T(fr1n, 60, 280, 'up to bound 20 = no failure within 20 cycles.  NOT a full proof.', 'tb acc', 17);
+    const fbug = rvG(r); T(fbug, 60, 140, 'fifo8.sv with -D BUG:  push and pop together → count goes DOWN (should stay the same)', 'tb fail', 15);
+    const fr2 = runBox(r, 60, 160, 840, FCMD + ' -D BUG', [['full_ptrs_meet', 'REFUTED']]);
+    const fdep = rvG(r);
+    [1, 2, 3, '…', 10, 11].forEach((d, i) => { const ok = d !== 11; chipText(fdep, 60 + i * 140, 290, 124, 40, typeof d === 'number' ? 'depth ' + d + (ok ? ' ✓' : ' ✗') : '…', ok ? 'tb pass' : 'td fail', 14.5); });
+    T(fdep, 60, 370, 'first failing depth = 11  →  the shortest possible counterexample', 'td acc', 16);
+    const ftr = traceGrid(r, 60, 116, 840, 'the real counterexample from EBMC · cycle 0 = reset (leftover register values)', [
+      ['rst', [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ['push', [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0]], ['pop', [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]],
+      ['count', [4, 0, 1, 2, 3, 4, 3, 4, 5, 6, 7, 8]], ['wr_ptr', [6, 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2]], ['rd_ptr', [5, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1]],
+      ['full', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]]], 110);
+    const fm5 = ftr.mark(5, 'accent'), fm11 = ftr.mark(11, 'fail');
+    const ftx = rvG(r);
+    T(ftx, 60, 360, 'cycle 5: push + pop together → both pointers move, 4 values still stored … but count drops 4 → 3', 'tb acc', 15);
+    T(ftx, 60, 390, 'cycle 11: count = 8 → full = 1, yet wr_ptr = 2 and rd_ptr = 1  →  FAIL', 'tb fail', 15);
+    steps([[[0]], [[1]], [[2], [2.1, 2600], [2.2, 1800], [2.3, 1800]], [[3]], [[4]], [[5]], [[6]], [[7]], [[8]], [[9]], [[10]], [[11]], [[12]], [[13]], [[14]]], f => {
       vis(nt, f === 0); vis(desc.g, f >= 1);
       const nb = f >= 2.3 ? 4 : f >= 2.2 ? 3 : f >= 2.1 ? 2 : f >= 2 ? 1 : 0;
       box.forEach((c, i) => {
@@ -2367,7 +2470,11 @@ const L2_SCENES = [
         : f >= 4 && f <= 7 ? 'Q: can count = 3 at cycle ' + (f - 4) + '?   ' + (f < 7 ? 'No: UNSAT' : 'Yes: go = 1, 1, 1 → 0, 1, 2, 3') : '';
       q.setAttribute('class', f === 7 ? 'td fail' : 'td');
       vis(short.g, f === 8); vis(brk, f === 9); bnd.textContent = f === 9 ? 'if we stop at depth 2: "proven to bound 2"' : '';
-      vis(bug.g, f >= 10); vis(foot, f >= 10);
+      vis(bug.g, f === 10); vis(foot, f === 10);
+      if (f >= 11) { vis(desc.g, false); box.forEach(c => { vis(c.g, false); vis(c.inp, false); if (c.link) vis(c.link, false); vis(c.can.g, false); vis(c.res.g, false); }); }
+      vis(ff, f === 11); vis(fp, f === 12); vis(fr1.g, f === 12); vis(fr1n, f === 12);
+      vis(fbug, f === 13); vis(fr2.g, f === 13); vis(fdep, f === 13);
+      vis(ftr.g, f === 14); showEl(fm5, f === 14); showEl(fm11, f === 14); vis(ftx, f === 14);
     });
   }
 },
@@ -2386,7 +2493,10 @@ const L2_SCENES = [
     `Now try again, with both properties assumed together. Base case: zero is at most five, and it is not seven. Inductive step: from zero to five, the next count is one to five, or zero after the wrap. Both properties still hold. The proof goes through, for all time.`,
     `Another fix is k induction: assume the property held for k cycles in a row, not just one. In our counter, no state ever steps into six. So with two cycles of history, six can never be the starting point, and two step induction passes without any helper.`,
     `Writing helpers by hand is hard work, so modern engines like IC3, also called PDR, find them automatically. IC3 learns small facts, like: the count is never six, and keeps strengthening them until the proof becomes inductive. Interpolation is another engine with the same goal.`,
-    `That is why today's SAT based engines can deliver full proofs, not just bounded ones. When a formal tool reports a property as fully proven, the proof usually came from one of these engines.`
+    `That is why today's SAT based engines can deliver full proofs, not just bounded ones. When a formal tool reports a property as fully proven, the proof usually came from one of these engines.`,
+    `Now the same catch on a real tool. We asked E B M C for a full proof of the FIFO property from the last scene, when full, the pointers meet, using k induction. The base case passed, but the answer was INCONCLUSIVE: the inductive step failed. Even with twenty cycles of history, it stayed inconclusive.`,
+    `Why? The step may start from an unreachable state where the counter and the pointers disagree. For example: the counter says seven, but the pointers are only three apart. One push later the counter says full, and the pointers do not meet. The FIFO can carry such a disagreement around for as long as it likes, so more history does not help. We need a helper invariant: the counter always equals the write pointer minus the read pointer, and it is at most eight.`,
+    `This tool checks each property on its own, so we wrote the helper and the original rule together, as one stronger property. The result: PROVED, a full proof for all time, in a fraction of a second. That is the helper invariant story from this scene, on a real tool. Many tools can also take a helper that is already proven and use it as an assumption, so you can keep the two separate.`
   ],
   draw(r) {
     on(0, head(r, 'UNBOUNDED PROOFS', 'Induction and IC3', 34));
@@ -2416,7 +2526,27 @@ const L2_SCENES = [
       7: [['base: count = 0 at reset ✓', 'pass'], ['step from 0…5: next ≠ 7 ✓', 'pass'], ['step from 6: next = 7 ✗', 'fail'], ['6 unreachable → proof stuck', 'acc']],
       9: [['assume P and H together:', ''], ['base: 0 is ≤ 5 and ≠ 7 ✓', 'pass'], ['step: 0…5 → 0…5 ✓', 'pass'], ['PROVEN for all time ✓', 'pass']]
     };
-    steps(Array.from({ length: 13 }, (_, k) => k === 1 ? [[1], [1.1, 2200]] : [[k]]), f => {
+    // real runs on the demo FIFO
+    const KCMD = 'ebmc fifo8.sv fifo8_props.sv fifo8_formal.sv --top fifo8_formal --reset fifo8_formal.rst==1 --k-induction';
+    const kr1 = runBox(r, 60, 120, 840, KCMD + ' --bound 20', [['full_ptrs_meet   (full |-> wr_ptr == rd_ptr)', 'INCONCLUSIVE']]);
+    const kr1c = rvG(r);
+    chipText(kr1c, 60, 222, 270, 44, 'base case ✓', 'tb pass', 16); chipText(kr1c, 345, 222, 270, 44, 'inductive step ✗', 'tb fail', 16); chipText(kr1c, 630, 222, 270, 44, 'k = 20: still stuck', 'tb acc', 16);
+    const cti = rvG(r);
+    T(cti, 60, 140, 'an UNREACHABLE starting state: counter and pointers disagree', 'td fail', 17);
+    for (let i = 0; i < 8; i++) { R(cti, 140 + i * 80, 170, 70, 46, 'box', 6).setAttribute('style', i >= 1 && i < 4 ? 'fill: var(--accent-wash); stroke: var(--accent)' : ''); }
+    arrow(cti, 255, 262, 255, 222, 0, 4); T(cti, 255, 280, 'rd_ptr = 1', 'tm', 14, { 'text-anchor': 'middle' });
+    arrow(cti, 495, 262, 495, 222, 0, 4); T(cti, 495, 280, 'wr_ptr = 4', 'tm', 14, { 'text-anchor': 'middle' });
+    chipText(cti, 660, 236, 220, 40, 'count = 7  (3 apart!)', 'tm fail', 15);
+    T(cti, 60, 330, 'one push  →  count = 8 (full), wr_ptr = 5, rd_ptr = 1  →  the step fails', 'tb fail', 16);
+    T(cti, 60, 362, 'the disagreement can last forever, so more history (bigger k) never helps', 'tb', 16);
+    chipText(cti, 60, 384, 840, 46, 'helper:  count[2:0] == wr_ptr − rd_ptr  (mod 8)   &&   count <= 8', 'tm acc', 16);
+    const kc = codeBox(r, 60, 116, 840, 'fifo8_props.sv · built with -D HELPER · helper + original rule in ONE property', [
+      'full_ptrs_meet_strong: assert property (@(posedge clk) disable iff (rst)',
+      '    count <= 4\'d8 && count[2:0] == 3\'(wr_ptr - rd_ptr) && (!full || wr_ptr == rd_ptr));'], 13.5);
+    kc.classList.add('rv');
+    const kr2 = runBox(r, 60, 222, 840, KCMD + ' --bound 2 -D HELPER', [['full_ptrs_meet', 'INCONCLUSIVE'], ['full_ptrs_meet_strong', 'PROVED']]);
+    const kr2n = rvG(r); T(kr2n, 60, 380, 'PROVED = a full proof, for all time  ·  under a second', 'td pass', 17);
+    steps(Array.from({ length: 16 }, (_, k) => k === 1 ? [[1], [1.1, 2200]] : [[k]]), f => {
       vis(bm, f === 0); vis(dm, f >= 1 && f < 3);
       doms.forEach((d, i) => d.setAttribute('transform', f >= 1.1 ? `rotate(${i < 9 ? 52 : 30} ${160 + i * 64 + 18} 310)` : ''));
       vis(base.g, f >= 2); vis(stp.g, f >= 2);
@@ -2439,6 +2569,8 @@ const L2_SCENES = [
       vis(helper.g, f >= 8); tone(helper, f === 8 ? 'acc' : f === 9 ? 'ok' : '');
       vis(kind.g, f >= 10); tone(kind, f === 10 ? 'ok' : '');
       vis(ic3.g, f >= 11); tone(ic3, f >= 12 ? 'ok' : f === 11 ? 'acc' : '');
+      if (f >= 13) { [base.g, stp.g, ctr, unr, noIn, pbox, helper.g, kind.g, ic3.g].forEach(g => vis(g, false)); st.forEach(s => vis(s.g, false)); arr.forEach(a => vis(a, false)); pl.forEach(t => { t.textContent = ''; }); }
+      vis(kr1.g, f === 13); vis(kr1c, f === 13); vis(cti, f === 14); vis(kc, f === 15); vis(kr2.g, f === 15); vis(kr2n, f === 15);
     });
   }
 },
@@ -2451,7 +2583,8 @@ const L2_SCENES = [
     `Row three: the weak spot. A BDD can grow too big for memory, and its size depends on the variable order. Multipliers are the classic example. SAT has no ordering problem, but very deep bounds make the formula large and slow.`,
     `Row four: counterexamples. SAT finds them fast, and bounded model checking finds the shortest one first. A BDD engine finds them only after it has computed the reachable states.`,
     `Row five: where each one shines. BDDs are great for equivalence and for tricky datapath like floating point, because they are canonical. SAT shines at bug hunting in big control logic, and it scales to much larger designs.`,
-    `In practice you do not have to choose. A formal tool runs a portfolio of engines in parallel, such as BDD, bounded model checking, k induction and IC3, and reports whichever answer comes first. When you see engine names in a tool's report, now you know what each one is doing.`
+    `In practice you do not have to choose. A formal tool runs a portfolio of engines in parallel, such as BDD, bounded model checking, k induction and IC3, and reports whichever answer comes first. When you see engine names in a tool's report, now you know what each one is doing.`,
+    `Here is a small real data point, from our demo FIFO. The SAT based k induction engine of E B M C, given the helper, finished the full proof in under a second. Its BDD engine needs no helper, because it computes every reachable state by itself. But on the same FIFO it was still working after six minutes, when we stopped it. Neither engine always wins, and that is exactly why tools run a portfolio.`
   ],
   draw(r) {
     on(0, head(r, 'INTERVIEW CLASSIC', 'BDD vs SAT', 36));
@@ -2468,11 +2601,22 @@ const L2_SCENES = [
     const pl = rvG(r); T(pl, 60, 456, 'Real tools: an engine portfolio running in parallel, first answer wins', 'td', 16);
     const P = ['BDD', 'BMC', 'k-induction', 'IC3 / PDR'].map((t, i) => chipEl(r, 60 + i * 210, 470, 190, 44, t, 'td acc', 17));
     const win = rvG(r); T(win, 900, 456, 'IC3 finished first ✓', 'td pass', 15, { 'text-anchor': 'end' });
-    steps([[[0]], [[1]], [[2]], [[3]], [[4]], [[5]], [[6], [6.1, 1200], [6.2, 900], [6.3, 900], [6.4, 4000]]], f => {
-      rows.forEach((row, i) => row.forEach(c => { vis(c.g, f >= i + 1); tone(c, Math.floor(f) === i + 1 ? 'acc' : ''); }));
-      vis(pl, f >= 6);
-      P.forEach((c, i) => { vis(c.g, f >= 6 + i / 10); tone(c, f >= 6.4 && i === 3 ? 'ok' : ''); });
-      vis(win, f >= 6.4);
+    const dp = rvG(r);
+    T(dp, 60, 140, 'a real data point · demo FIFO (fifo8) · EBMC on this laptop', 'tmuted', 14);
+    T(dp, 60, 196, 'SAT: k-induction + helper', 'td', 17); R(dp, 330, 176, 14, 30, 'box', 4).setAttribute('style', 'fill: var(--pass); stroke: none');
+    T(dp, 356, 198, 'PROVED in under 1 second', 'td pass', 16);
+    T(dp, 60, 266, 'BDD (needs no helper)', 'td', 17); R(dp, 330, 246, 570, 30, 'box', 4).setAttribute('style', 'fill: var(--accent-wash); stroke: var(--accent); stroke-dasharray: 6 4');
+    T(dp, 344, 268, 'still running after ~6 minutes … stopped', 'td acc', 16);
+    T(dp, 60, 340, 'BDD: computes every reachable state itself, but the graph can get huge', 'tb', 16);
+    T(dp, 60, 370, 'SAT: fast here, but needed a human-written helper for the full proof', 'tb', 16);
+    chipText(dp, 60, 400, 840, 50, 'neither engine always wins  →  tools run a portfolio', 'td acc', 18);
+    steps([[[0]], [[1]], [[2]], [[3]], [[4]], [[5]], [[6], [6.1, 1200], [6.2, 900], [6.3, 900], [6.4, 4000]], [[7]]], f => {
+      const tbl = f < 7;
+      vis(hd, tbl);
+      rows.forEach((row, i) => row.forEach(c => { vis(c.g, tbl && f >= i + 1); tone(c, Math.floor(f) === i + 1 ? 'acc' : ''); }));
+      vis(pl, tbl && f >= 6);
+      P.forEach((c, i) => { vis(c.g, tbl && f >= 6 + i / 10); tone(c, f >= 6.4 && i === 3 ? 'ok' : ''); });
+      vis(win, tbl && f >= 6.4); vis(dp, f === 7);
     });
   }
 },
@@ -3322,6 +3466,9 @@ const L3_SCENES = [
     `The first is the overlapping implication, written as a bar, a minus sign and a greater than sign. It checks the consequent in the same clock cycle where the antecedent matched.`,
     `The second is the non overlapping implication, written as a bar, an equals sign and a greater than sign. It checks the consequent one clock cycle later. So A, non overlapping, B means exactly the same as: A, overlapping, then a one cycle delay, then B.`,
     `Look at this small made up waveform. Req is high at cycle two. With the overlapping arrow, gnt must be high at cycle two. With the non overlapping arrow, gnt must be high at cycle three. Here gnt is high at both, so both properties pass.`,
+    `Now the same difference on a real tool. Our demo arbiter, arb2, is registered: when a requester asks, its grant comes one clock cycle later. We wrote the rule both ways, and gave both versions to E B M C, the free formal tool.`,
+    `With the overlapping arrow, if only requester zero asks, then gnt zero, the tool says REFUTED. Its counterexample: in cycle one, requester zero asks, but in that same cycle its grant is still zero, because the grant arrives one cycle later. With the non overlapping arrow, the tool finds no failure within ten cycles: PROVED up to bound ten.`,
+    `So the arrow is not a matter of style. It must match the timing of the design. Pick the wrong one, and the tool reports a failure that is really a mistake in the property, not in the design.`,
     `Now a property from the demo cache with the overlapping arrow, called cache hit when present. Written with the demo macro CHK IMPL, it says: whenever a lookup is valid, its tag is present in a valid line, and no flush is happening, then in that same cycle the hit vector must not be all zeros. The macro expands to: antecedent, overlapping arrow, consequent.`,
     `The demo macros never write the non overlapping arrow directly. Instead, CHK NEXT expands to the overlapping arrow followed by a delay of N cycles. With N equal to one, that is exactly the non overlapping arrow. Fill blocks new req, from the macro scene, is written this way.`,
     `In words: if a fill is busy in this cycle, then in the next cycle there must be no new request. You could write the same rule by hand as: fill busy, non overlapping arrow, not new req.`,
@@ -3385,7 +3532,22 @@ const L3_SCENES = [
     const prov = chipEl(r, 60, 320, 840, 50, 'Tool says PROVEN ✓  …but it never checked anything', 'td fail', 19); tone(prov, 'bad');
     const fix = chipEl(r, 60, 392, 840, 50, 'Fix: cover property (antecedent)  →  unreachable?  ⇒  the assertion is vacuous', 'td pass', 18); tone(fix, 'ok');
     const fx2 = rvG(r); T(fx2, 480, 480, 'Formal tools also flag vacuous passes for you.', 'tmuted', 16, { 'text-anchor': 'middle' });
-    steps(Array.from({ length: 12 }, (_, k) => [[k]]), f => {
+    // real run: arb2 with |-> and with |=>
+    const ra = card(60, 124, 840, 'demo design · arb2_props.sv  ·  the same rule, two arrows', [
+      "gnt0_same_cycle: assert property (@(posedge clk) disable iff (rst) req == 2'b01 |-> gnt[0]);",
+      "gnt0_next_cycle: assert property (@(posedge clk) disable iff (rst) req == 2'b01 |=> gnt[0]);"], [],
+      [['arb2 is registered: the grant arrives ONE cycle after the request', 'tb acc'], ["req == 2'b01: only requester 0 asks  (bit 1 is on the left)", 'tmuted']]);
+    const rr = runBox(r, 60, 116, 840, 'ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --bound 10  [-D SAME_CYCLE]',
+      [["gnt0_same_cycle   req == 2'b01 |-> gnt[0]", 'REFUTED'], ["gnt0_next_cycle   req == 2'b01 |=> gnt[0]", 'PROVED up to bound 10']]);
+    const rt = traceGrid(r, 60, 250, 520, 'counterexample for |->  (cycle 0 = reset)', [['rst', [1, 0]], ['req[0]', [0, 1]], ['req[1]', [1, 0]], ['gnt[0]', [0, 0]], ['gnt[1]', [0, 0]]], 130);
+    const rtm = rt.mark(1, 'fail');
+    const rtx = rvG(r); T(rtx, 600, 300, 'cycle 1: req[0] = 1', 'tb', 15); T(rtx, 600, 326, 'but gnt[0] = 0 in the', 'tb fail', 15); T(rtx, 600, 350, 'same cycle → |-> fails', 'tb fail', 15); T(rtx, 600, 384, 'the grant comes at cycle 2', 'tmuted', 14);
+    const rk = chipEl(r, 60, 300, 840, 56, 'the arrow must match the design’s timing', 'td acc', 20); tone(rk, 'acc');
+    const rk2 = rvG(r); T(rk2, 480, 400, 'wrong arrow  →  a failure that is a mistake in the PROPERTY, not the design', 'tb', 17, { 'text-anchor': 'middle' });
+    steps(Array.from({ length: 15 }, (_, k) => [[k]]), F => {
+      const f = F >= 5 && F <= 7 ? NaN : F > 7 ? F - 3 : F;   // frames 5-7: the real run; the rest keep their old numbers
+      vis(ra, F === 5); vis(rr.g, F === 6); vis(rt.g, F === 6); showEl(rtm, F === 6); vis(rtx, F === 6);
+      vis(rk.g, F === 7); vis(rk2, F === 7);
       const p1 = f <= 4, p2 = f >= 5 && f <= 8, p3 = f >= 9;
       [ant.g, arr.g, con.g, sub1].forEach(g => vis(g, p1)); vis(rd, p1 && f >= 1); vis(a1, p1 && f >= 2); vis(a2, p1 && f >= 3);
       tone(arr, f === 2 ? 'acc' : ''); arr.t.textContent = f === 3 ? '|=>' : '|->';
@@ -3480,6 +3642,9 @@ const L3_SCENES = [
     `The disable iff clause handles this. Disable iff, with reset in brackets, means: whenever reset is true, this assertion is switched off.`,
     `It is asynchronous. If reset becomes true in the middle of an attempt, even between clock edges, that attempt is aborted at once. It does not pass and it does not fail. It is simply thrown away.`,
     `Look at this small made up trace. An attempt starts at cycle one and needs three cycles to finish. Reset rises at cycle two, so that attempt is aborted. After reset falls, a new attempt starts at cycle five and completes normally.`,
+    `Let's see why this matters, on a real tool. We took the arbiter rule from the implication scene: if only requester zero asks, then one cycle later gnt zero. We wrote it once with disable iff reset, and once without it, and gave both to E B M C, the free formal tool.`,
+    `With disable iff, the tool finds no failure within ten cycles. Without it, the answer is REFUTED, and the counterexample is tiny. In cycle zero, reset is on, and requester zero asks. Reset forces the grant to zero, so in cycle one, gnt zero is still zero. The rule was checked during reset, where it never should have been.`,
+    `That is a false failure: the design is fine, and the property forgot about reset. It is a very common mistake in a first formal run. The fix is simply to add disable iff, or to use a macro that adds it for you.`,
     `That is why assertion macros almost always take a reset argument, and put it straight into disable iff. For example, in the demo cache, a flush throws away every line. The property no valid after flush, written with CHK NEXT inside a loop over the four ways, passes clk and rst, so it expands to: at the rising edge of clk, disable iff rst.`,
     `In words: one cycle after a flush, this way's line must not be valid. And it is only checked while rst is low.`,
     `Now an interesting case from the demo cache: err clear after p o r. It checks a register value right as reset ends.`,
@@ -3550,7 +3715,22 @@ const L3_SCENES = [
     const fin = rvG(r); T(fin, 60, 470, 'runs exactly once: the first clock edge after power-on reset ends', 'tb', 17); T(fin, 60, 500, 'property: err_clear_after_por', 'tb acc', 15);
     // page 4
     const fm = chipEl(r, 60, 230, 840, 60, 'Formal: apply the reset sequence first, then explore only from post-reset states', 'tb', 18); tone(fm, 'acc');
-    steps(Array.from({ length: 11 }, (_, k) => [[k]]), f => {
+    // real run: the same arbiter rule with and without disable iff
+    const rc = card(60, 124, 840, 'demo design · arb2_props.sv  ·  the same rule, with and without disable iff', [
+      "gnt0_next_cycle: assert property (@(posedge clk) disable iff (rst) req == 2'b01 |=> gnt[0]);",
+      "gnt0_no_disable: assert property (@(posedge clk)                    req == 2'b01 |=> gnt[0]);"], [],
+      [['only difference: the second one has no  disable iff (rst)', 'tb acc']]);
+    const rr = runBox(r, 60, 116, 840, 'ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --bound 10 -D NO_DISABLE',
+      [['gnt0_next_cycle   with disable iff', 'PROVED up to bound 10'], ['gnt0_no_disable   without', 'REFUTED']]);
+    const rt = traceGrid(r, 60, 250, 520, 'counterexample for gnt0_no_disable  (cycle 0 = reset)', [['rst', [1, 0]], ['req[0]', [1, 0]], ['req[1]', [0, 0]], ['gnt[0]', [0, 0]]], 130);
+    const rtm0 = rt.mark(0, 'accent'), rtm1 = rt.mark(1, 'fail');
+    const rtx = rvG(r); T(rtx, 600, 296, 'cycle 0: reset on, req[0] asks', 'tb acc', 15); T(rtx, 600, 322, 'reset forces gnt to 0', 'tb', 15); T(rtx, 600, 356, 'cycle 1: gnt[0] = 0', 'tb fail', 15); T(rtx, 600, 380, '→ checked in reset: FAIL', 'tb fail', 15);
+    const rk = chipEl(r, 60, 270, 840, 56, 'a FALSE failure: the design is fine, the property forgot reset', 'td fail', 19); tone(rk, 'bad');
+    const rk2 = rvG(r); T(rk2, 480, 380, 'fix: add  disable iff (rst),  or use a macro that adds it for you', 'tb pass', 17, { 'text-anchor': 'middle' });
+    steps(Array.from({ length: 14 }, (_, k) => [[k]]), F => {
+      const f = F >= 4 && F <= 6 ? NaN : F > 6 ? F - 3 : F;   // frames 4-6: the real run; the rest keep their old numbers
+      vis(rc, F === 4); vis(rr.g, F === 5); vis(rt.g, F === 5); showEl(rtm0, F === 5); showEl(rtm1, F === 5); vis(rtx, F === 5);
+      vis(rk.g, F === 6); vis(rk2, F === 6);
       const p1 = f <= 3, p2 = f === 4 || f === 5, p3 = f >= 6 && f <= 9;
       vis(p0, p1); vis(dc.g, p1 && f >= 1); vis(dct, p1 && f >= 1); vis(asy, p1 && f >= 2); vis(w1, f === 3); vis(at, f === 3); vis(tg, f === 3);
       vis(c1, p2); vis(c1b, p2); vis(c1c, f === 5);
@@ -3693,6 +3873,10 @@ const L3_SCENES = [
     `Sentence three becomes: req i implies, one to four cycles later, gnt i. If the spec only said eventually, with no limit, we would write it with s eventually instead. That is a liveness property.`,
     `Sentence four is about the inputs, so it becomes an assume: if req i is high and gnt i is not, then in the next cycle req i is still high. In formal, this stops the tool from inventing requesters that give up early, which would cause fake failures.`,
     `Step three: add covers, so we know the interesting cases can really happen. Cover both requesters asking in the same cycle, and cover a grant to requester zero followed by a grant to requester one. If a cover can never be reached, our assumptions may be too strict.`,
+    `Now the best part: we ran this exact plan on the demo arbiter, with the free tool E B M C. Sentence one, at most one grant, passed. Sentence four was used as an assumption on the inputs. Both covers were reached. But two asserts were REFUTED: sentences two and three. The design is fine. The plan's properties had timing mistakes, and the tool found them in well under a second.`,
+    `Sentence two, gnt i implies req i, failed like this. Requester zero asks in cycles one and two, gets its grant in cycle two, and drops its request in cycle three. But arb2 is registered, so the grant for its cycle two request is still high in cycle three, while the request is already low. The fix: gnt i implies past of req i, meaning the request was high one cycle earlier. With that fix, it holds.`,
+    `Sentence three, every request granted within four cycles, failed in a sneakier way. In cycle two, requester zero is being granted, and its request is still high. The property treats that as a brand new request. Requester one wins the next grant, requester zero drops its request because it was already served, and no new grant to zero ever comes. The fix: count only requests that are still waiting. Req i and not gnt i implies, one to four cycles later, gnt i.`,
+    `With both fixes, the tool found no failure within twenty cycles. This is a real lesson from formal work: the tool checks your properties just as hard as your design. A failure can mean a design bug, or a property that says something slightly different from what you meant. Reading the counterexample tells you which.`,
     `Now compare with the rest of the demo design. The cache's tag memory has a single port, so a read and a write must never happen together. Tag rd wr mutex says exactly that with the CHK MUTEX macro, which expands to onehot zero of the read enable and the write enable.`,
     `And the arbiter's own check, arb gnt onehot, says: if any grant is high, the grant vector must be onehot. That is the same idea as our sentence one, written as an implication.`,
     `So the plan always goes: spec sentences first, then asserts for outputs, assumes for inputs, and covers for scenarios. Planning first keeps you from missing checks, and from over constraining the design.`
@@ -3740,7 +3924,27 @@ const L3_SCENES = [
     const h1 = hl(b1, 1, 2, 0, 100), h2 = hl(b2, 0, 1, 0, 35);
     const sum = chipEl(r, 60, 400, 840, 50, 'spec sentences  →  assert (outputs)  ·  assume (inputs)  ·  cover (scenarios)', 'td acc', 17);
     const sum2 = rvG(r); T(sum2, 480, 482, 'plan first: no missing checks, and no over-constraining', 'tmuted', 15, { 'text-anchor': 'middle' });
-    steps(Array.from({ length: 12 }, (_, k) => [[k]]), f => {
+    // real run of the plan on arb2
+    const pr = runBox(r, 60, 116, 840, 'ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --bound 20 -D PLAN', [
+      ['1 · $onehot0(gnt)', 'PROVED up to bound 20'], ['2 · gnt[i] |-> req[i]', 'REFUTED'], ['3 · req[i] |-> ##[1:4] gnt[i]', 'REFUTED'],
+      ['4 · assume: req held until granted', 'ASSUMED'], ['cover: both ask at once', 'PROVED (reached)'], ['cover: gnt[0] ##1 gnt[1]', 'PROVED (reached)']]);
+    const prn = rvG(r); T(prn, 60, 356, 'the design is fine: the PROPERTIES had timing mistakes', 'td acc', 18);
+    const P2 = traceGrid(r, 60, 116, 520, 'sentence 2: counterexample (cycle 0 = reset)', [['rst', [1, 0, 0, 0]], ['req[0]', [0, 1, 1, 0]], ['req[1]', [1, 0, 0, 1]], ['gnt[0]', [0, 0, 1, 1]], ['gnt[1]', [1, 0, 0, 0]]], 120);
+    const p2m = P2.mark(3, 'fail');
+    const p2t = rvG(r); T(p2t, 600, 160, 'cycles 1–2: req[0] asks', 'tb', 15); T(p2t, 600, 186, 'cycle 2: granted', 'tb', 15); T(p2t, 600, 212, 'cycle 3: req[0] dropped,', 'tb fail', 15); T(p2t, 600, 236, 'but gnt[0] still 1', 'tb fail', 15); T(p2t, 600, 262, '(registered grant)', 'tmuted', 14);
+    const p2f = chipEl(r, 60, 330, 840, 48, 'fix:  gnt[i] |-> $past(req[i])     →   PROVED', 'tm pass', 17); tone(p2f, 'ok');
+    const P3 = traceGrid(r, 60, 116, 840, 'sentence 3: counterexample (cycle 0 = reset)', [['rst', [1, 0, 0, 0, 0, 0, 0]], ['req[0]', [0, 1, 1, 0, 0, 0, 1]], ['req[1]', [1, 1, 1, 1, 0, 1, 1]], ['gnt[0]', [0, 0, 1, 0, 0, 0, 0]], ['gnt[1]', [1, 0, 0, 1, 1, 0, 1]]], 120);
+    const p3a = P3.mark(2, 'accent'), p3b = P3.mark(6, 'fail');
+    const p3t = rvG(r); T(p3t, 60, 324, 'cycle 2: req[0] still high while being granted  →  counted as a NEW request', 'tb acc', 15); T(p3t, 60, 350, 'then requester 1 wins, req[0] drops (already served): no grant to 0 by cycle 6  →  FAIL', 'tb fail', 15);
+    const p3f = chipEl(r, 60, 374, 840, 48, 'fix:  req[i] && !gnt[i] |-> ##[1:4] gnt[i]     →   PROVED up to bound 20', 'tm pass', 16); tone(p3f, 'ok');
+    const pl1 = chipEl(r, 60, 200, 840, 56, 'the tool checks your PROPERTIES as hard as your design', 'td acc', 20); tone(pl1, 'acc');
+    const pl2 = rvG(r); T(pl2, 480, 310, 'a failure = a design bug, or a property that means something slightly different', 'tb', 16, { 'text-anchor': 'middle' }); T(pl2, 480, 340, 'the counterexample tells you which', 'tb', 16, { 'text-anchor': 'middle' });
+    steps(Array.from({ length: 16 }, (_, k) => [[k]]), F => {
+      const f = F >= 9 && F <= 12 ? NaN : F > 12 ? F - 4 : F;   // frames 9-12: the real run; the rest keep their old numbers
+      vis(pr.g, F === 9); vis(prn, F === 9);
+      vis(P2.g, F === 10); showEl(p2m, F === 10); vis(p2t, F === 10); vis(p2f.g, F === 10);
+      vis(P3.g, F === 11); showEl(p3a, F === 11); showEl(p3b, F === 11); vis(p3t, F === 11); vis(p3f.g, F === 11);
+      vis(pl1.g, F === 12); vis(pl2, F === 12);
       const p1 = f <= 8;
       vis(intro.g, f === 0); vis(arb, f === 1);
       sp.forEach((c, i) => { vis(c.g, p1 && f >= 2); tone(c, p1 && f === 4 + i ? 'acc' : ''); });
@@ -3881,15 +4085,15 @@ const LESSONS = [
   { id: 'lesson-1', n: 1, tab: 'Lesson 1 · Why formal', chapter: 'chapter 1, why formal verification',
     kicker: 'FV study · Lesson 1 · Book chapter 1', title: 'Why formal verification?',
     sub: 'A narrated, animated walk through chapter 1 of Seligman, Schubert & Kumar. Press play and listen. Click any sentence in the transcript to jump there. Practice questions are under Interview drill.',
-    scenes: L1_SCENES, drill: L1_DRILL, drillKey: 'fv-l1-drill', dur: 2613 },
+    scenes: L1_SCENES, drill: L1_DRILL, drillKey: 'fv-l1-drill', dur: 2757 },
   { id: 'lesson-2', n: 2, tab: 'Lesson 2 · Inside the tools', chapter: 'chapter 2, basic formal verification algorithms: BDDs, SAT, model checking, BMC, induction',
     kicker: 'FV study · Lesson 2 · Book chapter 2', title: 'Inside a formal tool',
     sub: 'A narrated, animated walk through chapter 2: BDDs, SAT, model checking, bounded proofs and induction. Press play and listen. Practice questions are under Interview drill.',
-    scenes: L2_SCENES, drill: L2_DRILL, drillKey: 'fv-l2-drill', dur: 2644 },
+    scenes: L2_SCENES, drill: L2_DRILL, drillKey: 'fv-l2-drill', dur: 2871 },
   { id: 'lesson-3', n: 3, tab: 'Lesson 3 · SVA', chapter: 'chapter 3, introduction to SystemVerilog Assertions (SVA): immediate and concurrent assertions, sequences, properties, implication, sampled-value functions',
     kicker: 'FV study · Lesson 3 · Book chapter 3', title: 'SystemVerilog Assertions',
     sub: 'A narrated, animated walk through chapter 3: how to write assertions, assumptions and covers in SVA, with worked examples on a small made-up design. Press play and listen. Practice questions are under Interview drill.',
-    scenes: L3_SCENES, drill: L3_DRILL, drillKey: 'fv-l3-drill', dur: 2693 }
+    scenes: L3_SCENES, drill: L3_DRILL, drillKey: 'fv-l3-drill', dur: 2931 }
 ];
 let LI = 0, SCENES = LESSONS[0].scenes, DRILL = LESSONS[0].drill;
 

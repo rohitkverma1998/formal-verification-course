@@ -1,0 +1,7 @@
+REQ[0].plan_2_gnt_needs_req fails; shortest counterexample, 4 cycles (0 = reset cycle)
+
+cycle           0      1      2      3
+rst             1      0      0      0
+req            10     01     01     10
+gnt            10     00     01     01
+last_gnt        0      1      0      0

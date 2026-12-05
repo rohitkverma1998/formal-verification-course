@@ -1,0 +1,7 @@
+REQ[0].plan_3_within_4 fails; shortest counterexample, 7 cycles (0 = reset cycle)
+
+cycle           0      1      2      3      4      5      6
+rst             1      0      0      0      0      0      0
+req            10     11     11     10     00     10     11
+gnt            10     00     01     10     10     00     10
+last_gnt        0      1      0      1      1      1      1

@@ -1,0 +1,7 @@
+gnt0_no_disable fails; shortest counterexample, 2 cycles (0 = reset cycle)
+
+cycle           0      1
+rst             1      0
+req            01     00
+gnt            00     00
+last_gnt        0      1

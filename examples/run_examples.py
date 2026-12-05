@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Run every demo check from the course with the free EBMC model checker.
+
+    python3 run_examples.py            # all checks
+    EBMC=/path/to/ebmc python3 run_examples.py
+
+Get EBMC (free, open source) from https://github.com/diffblue/hw-cbmc/releases.
+Results go to results/summary.txt, results/summary.json and, for every
+failing check, the shortest counterexample in results/<case>.trace.txt.
+"""
+import json, os, re, shutil, subprocess, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+EBMC = os.environ.get("EBMC") or shutil.which("ebmc") or os.path.expanduser("~/.local/ebmc/usr/bin/ebmc")
+OUT = os.path.join(HERE, "results")
+
+# name, design, extra options, defines, property to trace (if it fails), lesson/scene
+CASES = [
+    ("tcache_prove",      "tcache", ["--k-induction", "--bound", "1"], [],             None, "L1 S15"),
+    ("tcache_covers",     "tcache", ["--bound", "10"],                 [],             None, "L1 S16"),
+    ("tcache_bug",        "tcache", ["--bound", "10"],                 ["BUG"],        "cache_hit_when_present", "L1 S15"),
+    ("fifo8_bmc",         "fifo8",  ["--bound", "20"],                 [],             None, "L2 S13"),
+    ("fifo8_bug",         "fifo8",  ["--bound", "20"],                 ["BUG"],        "full_ptrs_meet", "L2 S13"),
+    ("fifo8_induction",   "fifo8",  ["--k-induction", "--bound", "2"], [],             None, "L2 S14"),
+    ("fifo8_helper",      "fifo8",  ["--k-induction", "--bound", "2"], ["HELPER"],     None, "L2 S14"),
+    ("arb2_bmc",          "arb2",   ["--bound", "10"],                 [],             None, "L3 S15"),
+    ("arb2_induction",    "arb2",   ["--k-induction", "--bound", "2"], [],             None, "L3 S15"),
+    ("arb2_same_cycle",   "arb2",   ["--bound", "10"],                 ["SAME_CYCLE"], "gnt0_same_cycle", "L3 S10"),
+    ("arb2_no_disable",   "arb2",   ["--bound", "10"],                 ["NO_DISABLE"], "gnt0_no_disable", "L3 S12"),
+    ("arb2_plan",         "arb2",   ["--bound", "20"],                 ["PLAN"],
+     ["REQ[0].plan_2_gnt_needs_req", "REQ[0].plan_3_within_4"], "L3 S15"),
+]
+
+LINE = re.compile(r"^\[(?:\w+_formal\.props\.)?(.+?)\]\s.*?:?\s*(PROVED up to bound \d+|PROVED|REFUTED|INCONCLUSIVE|ASSUMED|UNSUPPORTED[^\n]*)\s*$")
+
+
+def ebmc(design, opts, defines, prop=None, json_out=None):
+    top = design + "_formal"
+    cmd = [EBMC, f"{design}.sv", f"{design}_props.sv", f"{design}_formal.sv",
+           "--top", top, "--reset", f"{top}.rst==1"] + opts
+    for d in defines:
+        cmd += ["-D", d]
+    if prop:
+        cmd += ["--property", f"{top}.props.{prop}"]
+    if json_out:
+        cmd += ["--json-result", json_out]
+    t = time.time()
+    p = subprocess.run(cmd, cwd=os.path.join(HERE, design), capture_output=True, text=True, timeout=600)
+    return cmd, p.stdout + p.stderr, time.time() - t
+
+
+def statuses(text):
+    out = {}
+    for line in text.splitlines():
+        m = LINE.match(line.strip())
+        if m:
+            out[m.group(1)] = m.group(2)
+    return out
+
+
+def shortest_trace(name, design, defines, prop):
+    """Raise the BMC bound one step at a time until the property fails: that trace is the shortest."""
+    for bound in range(1, 31):
+        js = os.path.join(OUT, "_trace.json")
+        _, text, _ = ebmc(design, ["--bound", str(bound)], defines, prop, js)
+        if statuses(text).get(prop) == "REFUTED":
+            props = json.load(open(js))["properties"]
+            states = next(q for q in props if q["identifier"].endswith("." + prop))["trace"]["states"]
+            os.remove(js)
+            return bound, states
+    return None, None
+
+
+# Internal wires and data that do not help explain the failure.
+HIDE = {"din", "dout", "mem", "do_push", "do_pop", "nxt", "tags"}
+DECIMAL = {"count", "wr_ptr", "rd_ptr", "fill_tag", "lookup_tag", "tag"}
+
+
+def trace_table(states):
+    """Inputs and design signals, one column per clock cycle, like a waveform viewer."""
+    rows = {}
+    for cyc, state in enumerate(states):
+        for v in state:
+            n = v["display_name"]
+            if ".props." in n or n.endswith(".clk"):
+                continue
+            n = n.split(".", 1)[1].replace("dut.", "")
+            if n in HIDE:
+                continue
+            val = v["value"].strip()
+            if val.startswith("{"):                       # an array: one row per element
+                items = [x.strip() for x in val.strip("{} ").split(",")]
+                pairs = [(f"{n}[{i}]", x) for i, x in enumerate(items)]
+            else:
+                pairs = [(n, val)]
+            for name, x in pairs:
+                m = re.fullmatch(r"(\d+)'([bh])([0-9A-Fa-f]+)", x)
+                if m and (n in DECIMAL or m.group(2) == "h"):
+                    x = str(int(m.group(3), 2 if m.group(2) == "b" else 16))
+                elif m:
+                    x = m.group(3)                        # binary digits, without the width
+                rows.setdefault(name, [""] * len(states))[cyc] = x
+    width = max(len(n) for n in rows) + 2
+    head = "cycle".ljust(width) + "".join(f"{c:>7}" for c in range(len(states)))
+    return "\n".join([head] + [n.ljust(width) + "".join(f"{x:>7}" for x in vals) for n, vals in rows.items()])
+
+
+def main():
+    if not os.path.exists(EBMC):
+        sys.exit("EBMC not found: set EBMC=/path/to/ebmc or put ebmc on PATH")
+    os.makedirs(OUT, exist_ok=True)
+    summary, lines = [], []
+    for name, design, opts, defines, prop, where in CASES:
+        start = len(lines)
+        cmd, text, secs = ebmc(design, opts, defines)
+        st = statuses(text)
+        entry = {"case": name, "scene": where, "command": " ".join(["ebmc"] + cmd[1:]),
+                 "seconds": round(secs, 2), "results": st}
+        lines.append(f"== {name}  ({where}, {secs:.1f} s)\n   {entry['command']}")
+        lines += [f"   {k:28} {v}" for k, v in st.items()]
+        props = [prop] if isinstance(prop, str) else (prop or [])
+        for pr in props:
+            if st.get(pr) != "REFUTED":
+                continue
+            bound, states = shortest_trace(name, design, defines, pr)
+            entry.setdefault("shortest_counterexample_cycles", {})[pr] = bound
+            fn = f"{name}.trace.txt" if len(props) == 1 else f"{name}.{re.sub(r'[^A-Za-z0-9_]+', '_', pr).strip('_')}.trace.txt"
+            with open(os.path.join(OUT, fn), "w") as f:
+                f.write(f"{pr} fails; shortest counterexample, {len(states)} cycles (0 = reset cycle)\n\n{trace_table(states)}\n")
+            lines.append(f"   {pr}: shortest counterexample {bound} cycles -> results/{fn}")
+        summary.append(entry)
+        print("\n".join(lines[start:]), flush=True)
+    with open(os.path.join(OUT, "summary.json"), "w") as f:
+        json.dump(summary, f, indent=1)
+    with open(os.path.join(OUT, "summary.txt"), "w") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+if __name__ == "__main__":
+    main()

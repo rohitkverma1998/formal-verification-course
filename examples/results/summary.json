@@ -1,0 +1,200 @@
+[
+ {
+  "case": "tcache_prove",
+  "scene": "L1 S15",
+  "command": "ebmc tcache.sv tcache_props.sv tcache_formal.sv --top tcache_formal --reset tcache_formal.rst==1 --k-induction --bound 1",
+  "seconds": 0.02,
+  "results": {
+   "cache_hit_when_present": "PROVED",
+   "WAY[0].way_valid_c": "INCONCLUSIVE",
+   "WAY[1].way_valid_c": "INCONCLUSIVE",
+   "WAY[2].way_valid_c": "INCONCLUSIVE",
+   "WAY[3].way_valid_c": "INCONCLUSIVE"
+  }
+ },
+ {
+  "case": "tcache_covers",
+  "scene": "L1 S16",
+  "command": "ebmc tcache.sv tcache_props.sv tcache_formal.sv --top tcache_formal --reset tcache_formal.rst==1 --bound 10",
+  "seconds": 0.03,
+  "results": {
+   "cache_hit_when_present": "PROVED up to bound 10",
+   "WAY[0].way_valid_c": "PROVED",
+   "WAY[1].way_valid_c": "PROVED",
+   "WAY[2].way_valid_c": "PROVED",
+   "WAY[3].way_valid_c": "PROVED"
+  }
+ },
+ {
+  "case": "tcache_bug",
+  "scene": "L1 S15",
+  "command": "ebmc tcache.sv tcache_props.sv tcache_formal.sv --top tcache_formal --reset tcache_formal.rst==1 --bound 10 -D BUG",
+  "seconds": 0.02,
+  "results": {
+   "cache_hit_when_present": "REFUTED",
+   "WAY[0].way_valid_c": "PROVED",
+   "WAY[1].way_valid_c": "PROVED",
+   "WAY[2].way_valid_c": "PROVED",
+   "WAY[3].way_valid_c": "PROVED"
+  },
+  "shortest_counterexample_cycles": {
+   "cache_hit_when_present": 2
+  }
+ },
+ {
+  "case": "fifo8_bmc",
+  "scene": "L2 S13",
+  "command": "ebmc fifo8.sv fifo8_props.sv fifo8_formal.sv --top fifo8_formal --reset fifo8_formal.rst==1 --bound 20",
+  "seconds": 0.25,
+  "results": {
+   "fifo_no_push_when_full": "ASSUMED",
+   "full_ptrs_meet": "PROVED up to bound 20",
+   "count_max_8": "PROVED up to bound 20",
+   "fill_up_c": "PROVED"
+  }
+ },
+ {
+  "case": "fifo8_bug",
+  "scene": "L2 S13",
+  "command": "ebmc fifo8.sv fifo8_props.sv fifo8_formal.sv --top fifo8_formal --reset fifo8_formal.rst==1 --bound 20 -D BUG",
+  "seconds": 0.05,
+  "results": {
+   "fifo_no_push_when_full": "ASSUMED",
+   "full_ptrs_meet": "REFUTED",
+   "count_max_8": "PROVED up to bound 20",
+   "fill_up_c": "PROVED"
+  },
+  "shortest_counterexample_cycles": {
+   "full_ptrs_meet": 11
+  }
+ },
+ {
+  "case": "fifo8_induction",
+  "scene": "L2 S14",
+  "command": "ebmc fifo8.sv fifo8_props.sv fifo8_formal.sv --top fifo8_formal --reset fifo8_formal.rst==1 --k-induction --bound 2",
+  "seconds": 0.02,
+  "results": {
+   "fifo_no_push_when_full": "ASSUMED",
+   "full_ptrs_meet": "INCONCLUSIVE",
+   "count_max_8": "PROVED",
+   "fill_up_c": "INCONCLUSIVE"
+  }
+ },
+ {
+  "case": "fifo8_helper",
+  "scene": "L2 S14",
+  "command": "ebmc fifo8.sv fifo8_props.sv fifo8_formal.sv --top fifo8_formal --reset fifo8_formal.rst==1 --k-induction --bound 2 -D HELPER",
+  "seconds": 0.03,
+  "results": {
+   "fifo_no_push_when_full": "ASSUMED",
+   "full_ptrs_meet": "INCONCLUSIVE",
+   "count_max_8": "PROVED",
+   "full_ptrs_meet_strong": "PROVED",
+   "fill_up_c": "INCONCLUSIVE"
+  }
+ },
+ {
+  "case": "arb2_bmc",
+  "scene": "L3 S15",
+  "command": "ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --bound 10",
+  "seconds": 0.01,
+  "results": {
+   "arb_gnt_onehot": "PROVED up to bound 10",
+   "gnt0_next_cycle": "PROVED up to bound 10",
+   "arb_fair_0": "PROVED up to bound 10",
+   "arb_fair_1": "PROVED up to bound 10",
+   "arb_no_spurious": "PROVED up to bound 10",
+   "gnt0_c": "PROVED",
+   "gnt1_c": "PROVED",
+   "tie_c": "PROVED"
+  }
+ },
+ {
+  "case": "arb2_induction",
+  "scene": "L3 S15",
+  "command": "ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --k-induction --bound 2",
+  "seconds": 0.0,
+  "results": {
+   "arb_gnt_onehot": "PROVED",
+   "gnt0_next_cycle": "UNSUPPORTED: unsupported by k-induction",
+   "arb_fair_0": "UNSUPPORTED: unsupported by k-induction",
+   "arb_fair_1": "UNSUPPORTED: unsupported by k-induction",
+   "arb_no_spurious": "PROVED",
+   "gnt0_c": "PROVED",
+   "gnt1_c": "PROVED",
+   "tie_c": "PROVED"
+  }
+ },
+ {
+  "case": "arb2_same_cycle",
+  "scene": "L3 S10",
+  "command": "ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --bound 10 -D SAME_CYCLE",
+  "seconds": 0.01,
+  "results": {
+   "arb_gnt_onehot": "PROVED up to bound 10",
+   "gnt0_same_cycle": "REFUTED",
+   "arb_fair_0": "PROVED up to bound 10",
+   "arb_fair_1": "PROVED up to bound 10",
+   "arb_no_spurious": "PROVED up to bound 10",
+   "gnt0_c": "PROVED",
+   "gnt1_c": "PROVED",
+   "tie_c": "PROVED"
+  },
+  "shortest_counterexample_cycles": {
+   "gnt0_same_cycle": 1
+  }
+ },
+ {
+  "case": "arb2_no_disable",
+  "scene": "L3 S12",
+  "command": "ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --bound 10 -D NO_DISABLE",
+  "seconds": 0.01,
+  "results": {
+   "arb_gnt_onehot": "PROVED up to bound 10",
+   "gnt0_next_cycle": "PROVED up to bound 10",
+   "arb_fair_0": "PROVED up to bound 10",
+   "arb_fair_1": "PROVED up to bound 10",
+   "arb_no_spurious": "PROVED up to bound 10",
+   "gnt0_no_disable": "REFUTED",
+   "gnt0_c": "PROVED",
+   "gnt1_c": "PROVED",
+   "tie_c": "PROVED"
+  },
+  "shortest_counterexample_cycles": {
+   "gnt0_no_disable": 1
+  }
+ },
+ {
+  "case": "arb2_plan",
+  "scene": "L3 S15",
+  "command": "ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --bound 20 -D PLAN",
+  "seconds": 0.02,
+  "results": {
+   "arb_gnt_onehot": "PROVED up to bound 20",
+   "gnt0_next_cycle": "PROVED up to bound 20",
+   "arb_fair_0": "PROVED up to bound 20",
+   "arb_fair_1": "PROVED up to bound 20",
+   "arb_no_spurious": "PROVED up to bound 20",
+   "gnt0_c": "PROVED",
+   "gnt1_c": "PROVED",
+   "tie_c": "PROVED",
+   "plan_1_onehot0": "PROVED up to bound 20",
+   "REQ[0].plan_2_gnt_needs_req": "REFUTED",
+   "REQ[0].plan_3_within_4": "REFUTED",
+   "REQ[0].plan_4_req_held": "ASSUMED",
+   "REQ[0].plan_2_fixed": "PROVED up to bound 20",
+   "REQ[0].plan_3_fixed": "PROVED up to bound 20",
+   "REQ[1].plan_2_gnt_needs_req": "REFUTED",
+   "REQ[1].plan_3_within_4": "REFUTED",
+   "REQ[1].plan_4_req_held": "ASSUMED",
+   "REQ[1].plan_2_fixed": "PROVED up to bound 20",
+   "REQ[1].plan_3_fixed": "PROVED up to bound 20",
+   "plan_both_ask_c": "PROVED",
+   "plan_0_then_1_c": "PROVED"
+  },
+  "shortest_counterexample_cycles": {
+   "REQ[0].plan_2_gnt_needs_req": 3,
+   "REQ[0].plan_3_within_4": 6
+  }
+ }
+]
