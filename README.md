@@ -13,7 +13,7 @@ English (India) voice, "Neerja"). Every term is defined and every idea is shown 
 2. **Inside the tools.** BDDs, SAT, model checking, bounded model checking and induction.
    ([video](https://youtu.be/SjFaf0oJFO0))
 3. **SystemVerilog Assertions.** Immediate and concurrent assertions, sequences, properties, implication and sampled-value functions.
-   ([video](https://youtu.be/SWMA4Qc5Kw8))
+   ([video](https://youtu.be/QEW4DFs-hj4))
 
 Each lesson also has an interview-style drill.
 
