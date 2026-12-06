@@ -3047,15 +3047,25 @@ const L3_SCENES = [
     const cw = 9, x0 = 76, pos = sub => x0 + SRC.indexOf(sub) * cw;
     const line = rvG(r);
     T(line, 60, 140, 'demo design · tcache.sv (one macro call)', 'tmuted', 14);
-    R(line, 60, 150, 840, 38, 'chip', 8); T(line, x0, 175, SRC, 'tm', 15, { style: 'white-space:pre' });
+    R(line, 60, 150, 840, 38, 'chip', 8); const srcT = T(line, x0, 175, SRC, 'tm', 15, { style: 'white-space:pre' });
     const ARGS = [['fill_blocks_new_req', '1 · name', 206], ['fill_busy', '2 · antecedent = trigger', 226], ['1,', '3 · wait N = 1 clock', 206],
       ['!new_req', '4 · consequent = must hold', 246], ['clk', '5 · clock', 206], ['rst', '6 · disable', 226]];
     const argG = ARGS.map(([sub, lab, ly]) => {
       const n = sub === '1,' ? 1 : sub.length, x = pos(sub);
-      const box = rvG(r); const rect = R(box, x - 3, 155, n * cw + 6, 28, 'hlbox', 5);
-      const lg = rvG(r); T(lg, x + n * cw / 2, ly, lab, 'tb', 14, { 'text-anchor': 'middle' });
-      return { box, lg, rect };
+      const box = rvG(r);
+      // highlighter (tint + underline), not an outline: an outline's side edges touch the next , or ) in a mono font
+      const rect = R(box, x, 156, n * cw, 26, 'hlbox', 3); rect.setAttribute('style', 'stroke: none; fill: var(--accent); fill-opacity: .22');
+      const ul = R(box, x, 181, n * cw, 2.5, 'hlbox', 1); ul.setAttribute('style', 'stroke: none; fill: var(--accent)');
+      const lg = rvG(r); const lbl = T(lg, x + n * cw / 2, ly, lab, 'tb', 14, { 'text-anchor': 'middle' });
+      return { box, lg, rect, ul, lbl, k: SRC.indexOf(sub), n };
     });
+    // place each highlight on the real glyph positions (re-measured once the web font has loaded)
+    const fit = () => { try { argG.forEach(a => {
+      const x1 = srcT.getStartPositionOfChar(a.k).x, x2 = srcT.getEndPositionOfChar(a.k + a.n - 1).x;
+      if (!(x2 > x1)) return;
+      [a.rect, a.ul].forEach(e => { e.setAttribute('x', x1); e.setAttribute('width', x2 - x1); }); a.lbl.setAttribute('x', (x1 + x2) / 2);
+    }); } catch (e) { /* not rendered yet: keep the estimate */ } };
+    if (document.fonts) { document.fonts.ready.then(fit); document.fonts.addEventListener('loadingdone', fit, { once: true }); } // re-measure once the web font is in
     const defs = rvG(r); R(defs, 60, 256, 840, 118, 'box', 10);
     T(defs, 80, 280, 'demo_sva_macros.svh · the macro definition (made up for this course)', 'tmuted', 13);
     ['`define CHK_NEXT(name, ante, n, cons, clk, rst) \\', '  name: assert property (@(posedge clk) disable iff (rst)', '        (ante) |-> ##(n) (cons));']
@@ -3076,7 +3086,7 @@ const L3_SCENES = [
     T(ifd, 80, 448, 'no define → the macro expands to nothing → no assertion at all', 'tb', 16);
     steps(Array.from({ length: 13 }, (_, k) => [[k]]), f => {
       vis(bars, f <= 1); vis(flow, f === 1);
-      vis(line, f >= 2);
+      vis(line, f >= 2); if (f >= 2) fit();
       argG.forEach((a, i) => { vis(a.box, i < 4 ? f === 3 + i : f === 7); vis(a.lg, i < 4 ? f >= 3 + i : f >= 7); });
       vis(defs, f === 8 || f === 9); vis(tbl, f >= 10);
       vis(out, f === 9 || f === 10 || f === 11); vis(eng, f === 9 || f === 10);
@@ -4082,7 +4092,7 @@ const L3_DRILL = [
 
 /* ---------- Lessons (one tab each) ---------- */
 const LESSONS = [
-  { id: 'lesson-1', n: 1, tab: 'Lesson 1 · Why formal', chapter: 'why formal verification',
+  { id: 'lesson-1', n: 1, tab: 'Lesson 1 · Why formal', chapter: 'why formal verification matters',
     kicker: 'FV study · Lesson 1', title: 'Why formal verification?',
     sub: 'A narrated, animated lesson on why formal verification matters. Press play and listen. Click any sentence in the transcript to jump there. Practice questions are under Interview drill.',
     scenes: L1_SCENES, drill: L1_DRILL, drillKey: 'fv-l1-drill', dur: 2758 },
