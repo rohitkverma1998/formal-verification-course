@@ -2,12 +2,18 @@
 
 **Open the course:** https://rohitkverma1998.github.io/formal-verification-course/
 
+**Watch on YouTube:** [Formal Verification playlist](https://www.youtube.com/playlist?list=PLVWpIDxqivZ8) on the
+[VLSI From Zero](https://www.youtube.com/@VLSIFromZero) channel, with exact English captions.
+
 Three lessons, each about 50 minutes, played in the browser with a voice you can choose (Microsoft Edge has a good
 English (India) voice, "Neerja"). Every term is defined and every idea is shown step by step on an example.
 
 1. **Why formal?** What formal verification is, where it fits next to simulation, its limits, and how teams make it scale.
+   ([video](https://youtu.be/rM7Dezk4XHI))
 2. **Inside the tools.** BDDs, SAT, model checking, bounded model checking and induction.
+   ([video](https://youtu.be/SjFaf0oJFO0))
 3. **SystemVerilog Assertions.** Immediate and concurrent assertions, sequences, properties, implication and sampled-value functions.
+   ([video](https://youtu.be/SWMA4Qc5Kw8))
 
 Each lesson also has an interview-style drill.
 
