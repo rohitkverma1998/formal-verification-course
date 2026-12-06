@@ -29,6 +29,12 @@ CASES = [
     ("arb2_no_disable",   "arb2",   ["--bound", "10"],                 ["NO_DISABLE"], "gnt0_no_disable", "L3 S12"),
     ("arb2_plan",         "arb2",   ["--bound", "20"],                 ["PLAN"],
      ["REQ[0].plan_2_gnt_needs_req", "REQ[0].plan_3_within_4"], "L3 S15"),
+    # Lesson 4: bringing up FPV on the unlock block, one run per debug round (covers get a trace too)
+    ("unlock_run1",       "unlock", ["--bound", "10"], ["TYPO", "LOOSE", "NO_TM_ASSUME"], ["unlocked_c", "only_w0"], "L4 run 1"),
+    ("unlock_run2",       "unlock", ["--bound", "10"], ["TYPO", "LOOSE"], ["unlocked_c", "right_key_unlocks"], "L4 run 2"),
+    ("unlock_run3",       "unlock", ["--bound", "10"], ["LOOSE"], ["only_w2"], "L4 run 3"),
+    ("unlock_run4",       "unlock", ["--bound", "10"], [], ["unlocked_c", "relock_c"], "L4 run 4"),
+    ("unlock_full",       "unlock", ["--k-induction", "--bound", "4"], [], None, "L4 run 4"),
 ]
 
 LINE = re.compile(r"^\[(?:\w+_formal\.props\.)?(.+?)\]\s.*?:?\s*(PROVED up to bound \d+|PROVED|REFUTED|INCONCLUSIVE|ASSUMED|UNSUPPORTED[^\n]*)\s*$")
@@ -58,12 +64,17 @@ def statuses(text):
     return out
 
 
+def is_cover(prop):
+    return prop.endswith("_c")
+
+
 def shortest_trace(name, design, defines, prop):
-    """Raise the BMC bound one step at a time until the property fails: that trace is the shortest."""
+    """Raise the BMC bound one step at a time until the property fails (or, for a cover, is hit):
+    that trace is the shortest."""
     for bound in range(1, 31):
         js = os.path.join(OUT, "_trace.json")
         _, text, _ = ebmc(design, ["--bound", str(bound)], defines, prop, js)
-        if statuses(text).get(prop) == "REFUTED":
+        if statuses(text).get(prop) == ("PROVED" if is_cover(prop) else "REFUTED"):
             props = json.load(open(js))["properties"]
             states = next(q for q in props if q["identifier"].endswith("." + prop))["trace"]["states"]
             os.remove(js)
@@ -72,8 +83,9 @@ def shortest_trace(name, design, defines, prop):
 
 
 # Internal wires and data that do not help explain the failure.
-HIDE = {"din", "dout", "mem", "do_push", "do_pop", "nxt", "tags"}
+HIDE = {"din", "dout", "mem", "do_push", "do_pop", "nxt", "tags", "w0", "w1", "v", "third_ok", "KEY", "RELOCK", "K0", "K1", "K2"}
 DECIMAL = {"count", "wr_ptr", "rd_ptr", "fill_tag", "lookup_tag", "tag"}
+HEX = {"key"}
 
 
 def trace_table(states):
@@ -95,7 +107,9 @@ def trace_table(states):
                 pairs = [(n, val)]
             for name, x in pairs:
                 m = re.fullmatch(r"(\d+)'([bh])([0-9A-Fa-f]+)", x)
-                if m and (n in DECIMAL or m.group(2) == "h"):
+                if n in HEX:                              # 16-bit words: 4 hex digits, like the spec
+                    x = "%04X" % (int(m.group(3), 2 if m.group(2) == "b" else 16) if m else int(x))
+                elif m and (n in DECIMAL or m.group(2) == "h"):
                     x = str(int(m.group(3), 2 if m.group(2) == "b" else 16))
                 elif m:
                     x = m.group(3)                        # binary digits, without the width
@@ -120,14 +134,15 @@ def main():
         lines += [f"   {k:28} {v}" for k, v in st.items()]
         props = [prop] if isinstance(prop, str) else (prop or [])
         for pr in props:
-            if st.get(pr) != "REFUTED":
+            if st.get(pr) != ("PROVED" if is_cover(pr) else "REFUTED"):
                 continue
             bound, states = shortest_trace(name, design, defines, pr)
-            entry.setdefault("shortest_counterexample_cycles", {})[pr] = bound
+            entry.setdefault("shortest_cover_trace_cycles" if is_cover(pr) else "shortest_counterexample_cycles", {})[pr] = bound
             fn = f"{name}.trace.txt" if len(props) == 1 else f"{name}.{re.sub(r'[^A-Za-z0-9_]+', '_', pr).strip('_')}.trace.txt"
             with open(os.path.join(OUT, fn), "w") as f:
-                f.write(f"{pr} fails; shortest counterexample, {len(states)} cycles (0 = reset cycle)\n\n{trace_table(states)}\n")
-            lines.append(f"   {pr}: shortest counterexample {bound} cycles -> results/{fn}")
+                what = "is covered; shortest trace" if is_cover(pr) else "fails; shortest counterexample"
+                f.write(f"{pr} {what}, {len(states)} cycles (0 = reset cycle)\n\n{trace_table(states)}\n")
+            lines.append(f"   {pr}: shortest {'trace' if is_cover(pr) else 'counterexample'} {bound} cycles -> results/{fn}")
         summary.append(entry)
         print("\n".join(lines[start:]), flush=True)
     with open(os.path.join(OUT, "summary.json"), "w") as f:

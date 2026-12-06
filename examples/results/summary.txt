@@ -114,3 +114,74 @@
    plan_0_then_1_c              PROVED
    REQ[0].plan_2_gnt_needs_req: shortest counterexample 3 cycles -> results/arb2_plan.REQ_0_plan_2_gnt_needs_req.trace.txt
    REQ[0].plan_3_within_4: shortest counterexample 6 cycles -> results/arb2_plan.REQ_0_plan_3_within_4.trace.txt
+== unlock_run1  (L4 run 1, 0.0 s)
+   ebmc unlock.sv unlock_props.sv unlock_formal.sv --top unlock_formal --reset unlock_formal.rst==1 --bound 10 -D TYPO -D LOOSE -D NO_TM_ASSUME
+   cmd_legal                    ASSUMED
+   locked_c                     PROVED
+   unlocked_c                   PROVED
+   idle_c                       PROVED
+   key_c                        PROVED
+   relock_c                     PROVED
+   right_key_unlocks            REFUTED
+   only_w0                      REFUTED
+   only_w1                      REFUTED
+   only_w2                      REFUTED
+   unlocked_c: shortest trace 2 cycles -> results/unlock_run1.unlocked_c.trace.txt
+   only_w0: shortest counterexample 2 cycles -> results/unlock_run1.only_w0.trace.txt
+== unlock_run2  (L4 run 2, 0.0 s)
+   ebmc unlock.sv unlock_props.sv unlock_formal.sv --top unlock_formal --reset unlock_formal.rst==1 --bound 10 -D TYPO -D LOOSE
+   cmd_legal                    ASSUMED
+   no_test_mode                 ASSUMED
+   locked_c                     PROVED
+   unlocked_c                   PROVED
+   idle_c                       PROVED
+   key_c                        PROVED
+   relock_c                     PROVED
+   right_key_unlocks            REFUTED
+   only_w0                      PROVED up to bound 10
+   only_w1                      REFUTED
+   only_w2                      REFUTED
+   unlocked_c: shortest trace 4 cycles -> results/unlock_run2.unlocked_c.trace.txt
+   right_key_unlocks: shortest counterexample 4 cycles -> results/unlock_run2.right_key_unlocks.trace.txt
+== unlock_run3  (L4 run 3, 0.0 s)
+   ebmc unlock.sv unlock_props.sv unlock_formal.sv --top unlock_formal --reset unlock_formal.rst==1 --bound 10 -D LOOSE
+   cmd_legal                    ASSUMED
+   no_test_mode                 ASSUMED
+   locked_c                     PROVED
+   unlocked_c                   PROVED
+   idle_c                       PROVED
+   key_c                        PROVED
+   relock_c                     PROVED
+   right_key_unlocks            PROVED up to bound 10
+   only_w0                      PROVED up to bound 10
+   only_w1                      PROVED up to bound 10
+   only_w2                      REFUTED
+   only_w2: shortest counterexample 4 cycles -> results/unlock_run3.trace.txt
+== unlock_run4  (L4 run 4, 0.0 s)
+   ebmc unlock.sv unlock_props.sv unlock_formal.sv --top unlock_formal --reset unlock_formal.rst==1 --bound 10
+   cmd_legal                    ASSUMED
+   no_test_mode                 ASSUMED
+   locked_c                     PROVED
+   unlocked_c                   PROVED
+   idle_c                       PROVED
+   key_c                        PROVED
+   relock_c                     PROVED
+   right_key_unlocks            PROVED up to bound 10
+   only_w0                      PROVED up to bound 10
+   only_w1                      PROVED up to bound 10
+   only_w2                      PROVED up to bound 10
+   unlocked_c: shortest trace 4 cycles -> results/unlock_run4.unlocked_c.trace.txt
+   relock_c: shortest trace 6 cycles -> results/unlock_run4.relock_c.trace.txt
+== unlock_full  (L4 run 4, 0.0 s)
+   ebmc unlock.sv unlock_props.sv unlock_formal.sv --top unlock_formal --reset unlock_formal.rst==1 --k-induction --bound 4
+   cmd_legal                    ASSUMED
+   no_test_mode                 ASSUMED
+   locked_c                     PROVED
+   unlocked_c                   PROVED
+   idle_c                       PROVED
+   key_c                        PROVED
+   relock_c                     UNSUPPORTED: unsupported by k-induction
+   right_key_unlocks            UNSUPPORTED: unsupported by k-induction
+   only_w0                      PROVED
+   only_w1                      PROVED
+   only_w2                      PROVED

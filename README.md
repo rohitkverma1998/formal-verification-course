@@ -5,7 +5,7 @@
 **Watch on YouTube:** [Formal Verification playlist](https://www.youtube.com/playlist?list=PLVWpIDxqivZ8) on the
 [VLSI From Zero](https://www.youtube.com/@VLSIFromZero) channel, with exact English captions.
 
-Three lessons, each about 50 minutes, played in the browser with a voice you can choose (Microsoft Edge has a good
+Four lessons, each about 50 minutes, played in the browser with a voice you can choose (Microsoft Edge has a good
 English (India) voice, "Neerja"). Every term is defined and every idea is shown step by step on an example.
 
 1. **Why formal?** What formal verification is, where it fits next to simulation, its limits, and how teams make it scale.
@@ -14,10 +14,12 @@ English (India) voice, "Neerja"). Every term is defined and every idea is shown 
    ([video](https://youtu.be/SjFaf0oJFO0))
 3. **SystemVerilog Assertions.** Immediate and concurrent assertions, sequences, properties, implication and sampled-value functions.
    ([video](https://youtu.be/QEW4DFs-hj4))
+4. **Formal property verification.** Bringing up FPV step by step on a small design: covers first, assumptions,
+   assertions, clocks and resets, then four real debug runs; FPV versus simulation and the four ways to use it.
 
 Each lesson also has an interview-style drill.
 
-The explanations, the examples and the small made-up demo design (a toy cache, a FIFO and an arbiter) are written
+The explanations, the examples and the small made-up demo designs (a toy cache, a FIFO, an arbiter and a debug-port unlock block) are written
 for this course.
 
 The whole course is one file, `index.html`, with no build step and no tracking.
@@ -37,6 +39,9 @@ The demo designs are real SystemVerilog, checked with **EBMC**, a free, open-sou
 | 3 · Implication | `\|->` REFUTED vs `\|=>` passing on a registered arbiter |
 | 3 · Reset and disable iff | the same rule without `disable iff` fails during reset |
 | 3 · Planning properties | the lesson's own property plan run for real: two timing mistakes found and fixed |
+| 4 · Run 1 | a cover reached too early exposes a missing assumption (the test-mode pin) |
+| 4 · Run 2 | a cover trace finds the key the RTL really accepts: a typo in a constant |
+| 4 · Runs 3 and 4 | a wrong key that still opens the port (low-byte compare), then a clean run and full proofs by k-induction |
 
 ### Run it yourself
 
@@ -48,4 +53,4 @@ python3 run_examples.py          # needs ebmc on PATH, or EBMC=/path/to/ebmc
 It runs every check (each takes well under a second) and writes `results/summary.txt` plus, for every failure, the
 shortest counterexample as a table (`results/*.trace.txt`). Each design has three files: `x.sv` (the design),
 `x_props.sv` (its properties) and `x_formal.sv` (a small top that connects the two). Planted bugs and lesson variants
-are switched on with `-D BUG`, `-D HELPER`, `-D SAME_CYCLE`, `-D NO_DISABLE` and `-D PLAN`.
+are switched on with `-D BUG`, `-D HELPER`, `-D SAME_CYCLE`, `-D NO_DISABLE`, `-D PLAN`, `-D TYPO`, `-D LOOSE` and `-D NO_TM_ASSUME`. Covers get their shortest trace too.

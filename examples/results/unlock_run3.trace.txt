@@ -1,0 +1,8 @@
+only_w2 fails; shortest counterexample, 5 cycles (0 = reset cycle)
+
+cycle            0      1      2      3      4
+rst              1      0      0      0      0
+cmd             00     01     01     01     00
+key           700C   CAFE   0042   020D   0000
+test_mode        0      0      0      0      0
+unlocked         0      0      0      0      1

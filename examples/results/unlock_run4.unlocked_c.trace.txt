@@ -1,0 +1,8 @@
+unlocked_c is covered; shortest trace, 5 cycles (0 = reset cycle)
+
+cycle            0      1      2      3      4
+rst              1      0      0      0      0
+cmd             00     01     01     01     00
+key           F10D   CAFE   0042   F00D   0000
+test_mode        0      0      0      0      0
+unlocked         0      0      0      0      1

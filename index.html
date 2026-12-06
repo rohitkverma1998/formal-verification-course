@@ -4090,6 +4090,1390 @@ const L3_DRILL = [
     'The tag memory is a <b>single-ported</b> RAM, so one cycle can do a read or a write, not both. <code>`CHK_MUTEX(tag_rd_wr_mutex, tag_rd_en, tag_wr_en, clk, rst)</code> expands to <code>$onehot0({tag_rd_en, tag_wr_en})</code>, so the read enable and the write enable are never high together.']]
 ];
 
+/* ===== Lesson 4: Formal property verification ===== */
+/* Demo design: unlock, a made-up debug-port unlock block (examples/unlock), checked for real with the free EBMC tool. */
+/* Real EBMC 6.2 results, reproduced by examples/run_examples.py (cases unlock_run1 … unlock_full). */
+const L4_CMD = 'ebmc unlock.sv unlock_props.sv unlock_formal.sv --top unlock_formal --reset unlock_formal.rst==1';
+const L4_RUN = {
+  r1: { opts: '--bound 10 -D TYPO -D LOOSE -D NO_TM_ASSUME', rows: [
+    ['cmd_legal          (assume)', 'ASSUMED'], ['locked_c           (cover)', 'PROVED · covered'], ['unlocked_c         (cover)', 'PROVED · covered'],
+    ['idle_c, key_c      (covers)', 'PROVED · covered'], ['relock_c           (cover)', 'PROVED · covered'],
+    ['right_key_unlocks', 'REFUTED'], ['only_w0', 'REFUTED'], ['only_w1', 'REFUTED'], ['only_w2', 'REFUTED']] },
+  r2: { opts: '--bound 10 -D TYPO -D LOOSE', rows: [
+    ['cmd_legal, no_test_mode  (assumes)', 'ASSUMED'], ['all 5 covers', 'PROVED · covered'],
+    ['right_key_unlocks', 'REFUTED'], ['only_w0', 'PROVED up to bound 10'], ['only_w1', 'REFUTED'], ['only_w2', 'REFUTED']] },
+  r3: { opts: '--bound 10 -D LOOSE', rows: [
+    ['cmd_legal, no_test_mode  (assumes)', 'ASSUMED'], ['all 5 covers', 'PROVED · covered'],
+    ['right_key_unlocks', 'PROVED up to bound 10'], ['only_w0', 'PROVED up to bound 10'], ['only_w1', 'PROVED up to bound 10'], ['only_w2', 'REFUTED']] },
+  r4: { opts: '--bound 10', rows: [
+    ['cmd_legal, no_test_mode  (assumes)', 'ASSUMED'], ['all 5 covers', 'PROVED · covered'],
+    ['right_key_unlocks', 'PROVED up to bound 10'], ['only_w0', 'PROVED up to bound 10'], ['only_w1', 'PROVED up to bound 10'], ['only_w2', 'PROVED up to bound 10']] },
+  full: { opts: '--k-induction --bound 4', rows: [
+    ['right_key_unlocks', 'UNSUPPORTED by k-induction'], ['only_w0', 'PROVED'], ['only_w1', 'PROVED'], ['only_w2', 'PROVED']] }
+};
+// Shortest traces from the same runs (cycle 0 = the reset cycle). Bit rows are numbers, bus rows are strings (hex).
+const L4_TR = {
+  r1_unlocked_c: [['rst', [1, 0, 0]], ['cmd', ['00', '00', '00']], ['key', ['004D', '0000', '0000']], ['test_mode', [1, 1, 0]], ['unlocked', [0, 0, 1]]],
+  r1_only_w0:    [['rst', [1, 0, 0]], ['cmd', ['00', '00', '00']], ['key', ['008D', '0000', '0004']], ['test_mode', [0, 1, 0]], ['unlocked', [0, 0, 1]]],
+  r2_right_key:  [['rst', [1, 0, 0, 0, 0]], ['cmd', ['00', '01', '01', '01', '00']], ['key', ['C8EC', 'CAFE', '0042', 'F00D', '0000']], ['test_mode', [0, 0, 0, 0, 0]], ['unlocked', [1, 0, 0, 0, 0]]],
+  r2_unlocked_c: [['rst', [1, 0, 0, 0, 0]], ['cmd', ['00', '01', '01', '01', '00']], ['key', ['004D', 'CAFE', '0024', '000D', '0000']], ['test_mode', [0, 0, 0, 0, 0]], ['unlocked', [0, 0, 0, 0, 1]]],
+  r3_only_w2:    [['rst', [1, 0, 0, 0, 0]], ['cmd', ['00', '01', '01', '01', '00']], ['key', ['700C', 'CAFE', '0042', '020D', '0000']], ['test_mode', [0, 0, 0, 0, 0]], ['unlocked', [0, 0, 0, 0, 1]]],
+  r4_unlocked_c: [['rst', [1, 0, 0, 0, 0]], ['cmd', ['00', '01', '01', '01', '00']], ['key', ['F10D', 'CAFE', '0042', 'F00D', '0000']], ['test_mode', [0, 0, 0, 0, 0]], ['unlocked', [0, 0, 0, 0, 1]]],
+  r4_relock_c:   [['rst', [1, 0, 0, 0, 0, 0, 0]], ['cmd', ['00', '01', '01', '01', '00', '10', '00']], ['key', ['F08D', 'CAFE', '0042', 'F00D', '42F4', '0000', '0000']], ['test_mode', [0, 0, 0, 0, 0, 0, 0]], ['unlocked', [0, 0, 0, 0, 1, 1, 0]]]
+};
+// A waveform like a viewer shows it: bit rows as high/low lines, bus rows (strings) as value boxes.
+// rows = [[name, values], ...]; cw = width of one cycle. Returns { g, mark(c, col), rowY(i) }: mark() draws a box
+// around column c, hidden until showEl(m, true).
+function l4Wave(p, x0, y0, cw, rows, opts) {
+  const o = opts || {}, rh = o.rh || 34, n = rows[0][1].length, g = rvG(p), lw = o.lw == null ? 10 : o.lw;
+  if (o.cycles !== false) for (let c = 0; c < n; c++) T(g, x0 + c * cw + cw / 2, y0 - 8, (o.first || 0) + c + '', 'tmuted', 12, { 'text-anchor': 'middle' });
+  for (let c = 0; c <= n; c++) L(g, x0 + c * cw, y0, x0 + c * cw, y0 + rows.length * rh, 'edge', { style: 'stroke-dasharray: 2 5; opacity: .45' });
+  rows.forEach(([name, vals], i) => {
+    const top = y0 + i * rh, hi = top + 8, lo = top + rh - 8, mid = top + rh / 2;
+    T(g, x0 - lw, mid + 5, name, 'tm', o.fs || 14, { 'text-anchor': 'end' });
+    if (typeof vals[0] === 'number') {
+      let d = ''; vals.forEach((b, c) => { const yy = b ? hi : lo, xa = x0 + c * cw; d += (c ? ' L' : 'M') + xa + ' ' + yy + ' L' + (xa + cw) + ' ' + yy; });
+      el('path', { d, style: 'fill: none; stroke: var(--accent); stroke-width: 2' }, g);
+    } else vals.forEach((v, c) => {
+      const xa = x0 + c * cw + 2, xb = x0 + (c + 1) * cw - 2, k = 6;
+      el('path', { d: `M${xa} ${mid} L${xa + k} ${hi} L${xb - k} ${hi} L${xb} ${mid} L${xb - k} ${lo} L${xa + k} ${lo} Z`, style: 'fill: var(--panel); stroke: var(--accent); stroke-width: 1.5' }, g);
+      T(g, (xa + xb) / 2, mid + 5, v, 'tm', o.vs || 13, { 'text-anchor': 'middle' });
+    });
+  });
+  const mark = (c, col, c2) => {
+    const m = R(g, x0 + c * cw + 2, y0 - 2, (c2 == null ? 1 : c2 - c + 1) * cw - 4, rows.length * rh + 4, 'hlbox', 6);
+    m.setAttribute('style', 'fill: none; stroke: var(--' + (col || 'fail') + '); stroke-width: 2.5'); m.style.display = 'none'; return m;
+  };
+  return { g, mark, rowY: i => y0 + i * rh + rh / 2 };
+}
+// A code card: a label line, then mono rows (white-space kept). hl = { rowIndex: 'acc' | 'pass' | 'fail' } colours a row.
+function l4Code(p, x, y, w, label, rows, opts) {
+  const o = opts || {}, size = o.size || 13.5, lh = size * 1.5, g = rvG(p), h = 34 + rows.length * lh;
+  R(g, x, y, w, h, 'chip', 8); T(g, x + 14, y + 20, label, 'tmuted', 12.5);
+  const els = rows.map((t, i) => T(g, x + 14, y + 26 + lh * (i + 1) - lh * 0.25, t, 'tm' + (o.hl && o.hl[i] ? ' ' + o.hl[i] : ''), size, { style: 'white-space:pre' }));
+  return { g, els, h };
+}
+const L4_SCENES = [
+{
+  title: 'What is formal property verification?',
+  say: [
+    `Welcome to lesson four. So far we have built three pieces. Lesson one showed why formal verification matters. Lesson two opened up the tools and showed how they search. And lesson three taught us how to write rules in SVA.`,
+    `Now we put the three pieces together. The result has a name: formal property verification, or FPV for short. A property is simply a rule written in SVA, so FPV means checking SVA rules with a formal tool.`,
+    `Here is how it works. You give the formal tool two things: your RTL design, and a set of SVA properties about it. RTL means register transfer level: the Verilog or SystemVerilog code that describes the hardware.`,
+    `For every assertion, the tool tries to prove that it holds for every legal sequence of inputs, starting from reset. If it cannot, it shows a counterexample: a short waveform where the rule breaks.`,
+    `For every cover, the tool searches for one trace that reaches it. If no such trace exists, the tool proves the cover unreachable, which means that behavior can never happen.`,
+    `FPV is usually the first formal technique you meet in an RTL project. Designers use it to try out their new code early, and verification engineers use it to hunt for bugs and to sign off whole blocks.`,
+    `Notice what is missing: there are no test vectors. You never choose the input values. The tool considers all input values at once, and that is the big difference from simulation.`,
+    `Here is the plan for this lesson. First, what goes into an FPV run, and what comes out. Then a picture of the state space, which shows what the tool is really doing.`,
+    `Then the main part: we bring up FPV step by step on a small made up design, a debug port unlock block. We compile it, write covers, assumptions and assertions, set up the clock and the reset, and then debug four real tool runs.`,
+    `Finally, we compare FPV with simulation, and look at four different ways teams use it. By the end of this lesson, you should be able to bring up your first FPV environment on a block of your own.`
+  ],
+  draw(r) {
+    on(0, head(r, 'FORMAL PROPERTY VERIFICATION', 'What is formal property verification?', 34));
+    const mid = { 'text-anchor': 'middle' };
+    // page A: three lessons → FPV
+    const LS = [['Lesson 1', 'why formal'], ['Lesson 2', 'inside the tools'], ['Lesson 3', 'writing SVA']].map(([a, b], i) => {
+      const g = rvG(r), x = 60 + i * 290, rect = R(g, x, 136, 260, 74, 'chip', 10);
+      T(g, x + 18, 166, a, 'td acc', 18); T(g, x + 18, 194, b, 'tb', 17); return { g, rect };
+    });
+    const join = rvG(r); [190, 480, 770].forEach(x => arrow(join, x, 214, 480, 272, 0, 6));
+    const fpv = chipEl(r, 200, 278, 560, 64, 'FPV = formal property verification', 'td', 24);
+    const pdef = rvG(r);
+    T(pdef, 480, 386, 'property = a rule written in SVA', 'tb', 19, mid);
+    T(pdef, 480, 420, 'FPV = checking SVA rules with a formal tool', 'tb acc', 19, mid);
+    // page B: inputs → tool → outputs
+    const inp = rvG(r);
+    R(inp, 60, 150, 230, 74, 'box', 10); T(inp, 78, 180, 'RTL design', 'td', 19); T(inp, 78, 206, 'register transfer level code', 'tmuted', 13.5);
+    R(inp, 60, 262, 230, 74, 'box', 10); T(inp, 78, 292, 'SVA properties', 'td', 19); T(inp, 78, 318, 'assertions · covers', 'tmuted', 13.5);
+    arrow(inp, 290, 187, 350, 232, 0, 4); arrow(inp, 290, 299, 350, 252, 0, 4);
+    const tool = chipEl(r, 350, 210, 170, 64, 'formal tool', 'td acc', 20);
+    const oA = rvG(r); T(oA, 580, 154, 'each assertion', 'td', 17); arrow(oA, 520, 232, 576, 200, 0, 4);
+    const a1 = chipEl(r, 580, 166, 320, 44, 'PROVEN · for every legal input', 'tm pass', 15);
+    const a2 = chipEl(r, 580, 218, 320, 44, 'or a COUNTEREXAMPLE waveform', 'tm fail', 15);
+    const oC = rvG(r); T(oC, 580, 300, 'each cover', 'td', 17); arrow(oC, 520, 252, 576, 336, 0, 4);
+    const c1 = chipEl(r, 580, 312, 320, 44, 'COVERED · a trace gets there', 'tm pass', 15);
+    const c2 = chipEl(r, 580, 364, 320, 44, 'or UNREACHABLE · proven never', 'tm acc', 15);
+    const bnote = rvG(r); T(bnote, 60, 400, 'starting from reset', 'tmuted', 14); T(bnote, 60, 424, 'legal = allowed by the assumptions', 'tmuted', 14);
+    // page C: who uses it, no test vectors
+    const users = rvG(r);
+    R(users, 60, 150, 400, 150, 'box', 12); T(users, 84, 188, 'Designers', 'td', 20);
+    lines(users, 84, 222, ['try out new RTL early,', 'often before any testbench exists'], 'tb', 16, 26);
+    R(users, 500, 150, 400, 150, 'box', 12); T(users, 524, 188, 'Verification engineers', 'td', 20);
+    lines(users, 524, 222, ['hunt corner-case bugs,', 'and sign off whole blocks'], 'tb', 16, 26);
+    T(users, 480, 356, 'usually the FIRST formal technique in an RTL project', 'tb acc', 19, mid);
+    const novec = rvG(r); R(novec, 60, 140, 840, 330, 'box', 12);
+    T(novec, 84, 182, 'Simulation: you choose the input values', 'td', 19);
+    T(novec, 84, 220, 'cycle 1: key = 1234    cycle 2: key = 0042    cycle 3: key = BEEF  …', 'tm', 15, { style: 'white-space:pre' });
+    T(novec, 84, 248, 'one run checks exactly these values, nothing else', 'tmuted', 14);
+    L(novec, 84, 286, 876, 286, 'edge', { style: 'stroke-dasharray: 4 6' });
+    T(novec, 84, 330, 'FPV: no test vectors at all', 'td acc', 19);
+    T(novec, 84, 368, 'key = every one of its 65,536 values, in every cycle, all at once', 'tm acc', 15);
+    T(novec, 84, 396, 'the tool reasons about all of them together', 'tmuted', 14);
+    // page D: lesson map
+    const MAP = [['What goes in, what comes out', 'inputs and results of an FPV run'], ['The state-space picture', 'what the tool is really doing'],
+      ['Bring-up on the unlock block', 'compile · covers · assumptions · assertions · clocks & resets'], ['Four real debug runs', 'with EBMC, a free formal tool'],
+      ['FPV vs simulation', 'seven practical differences'], ['Four ways to use FPV', 'design exercise · bug hunting · sign-off · apps']].map(([a, b], i) => {
+      const g = rvG(r), y = 124 + i * 56, rect = R(g, 60, y, 840, 48, 'chip', 8);
+      el('circle', { cx: 86, cy: y + 24, r: 13, cls: 'node' }, g); T(g, 86, y + 29, String(i + 1), 'td acc', 14, mid);
+      T(g, 112, y + 30, a, 'td', 17); T(g, 880, y + 30, b, 'tmuted', 14, { 'text-anchor': 'end' }); return { g, rect };
+    });
+    const goal = chipEl(r, 60, 466, 840, 42, 'Goal: bring up your first FPV environment on a block of your own', 'td', 17);
+    steps(Array.from({ length: 10 }, (_, k) => [[k]]), f => {
+      const pA = f <= 1, pB = f >= 2 && f <= 4, pD = f >= 7;
+      LS.forEach(c => { vis(c.g, pA); tone(c, f === 0 ? 'acc' : ''); });
+      vis(join, f === 1); vis(fpv.g, f === 1); tone(fpv, 'acc'); vis(pdef, f === 1);
+      vis(inp, pB); vis(tool.g, pB); tone(tool, 'acc'); vis(bnote, pB && f >= 3);
+      vis(oA, pB && f >= 3); [a1, a2].forEach(c => vis(c.g, pB && f >= 3)); tone(a1, 'ok'); tone(a2, 'bad');
+      vis(oC, pB && f >= 4); [c1, c2].forEach(c => vis(c.g, pB && f >= 4)); tone(c1, 'ok'); tone(c2, 'acc');
+      vis(users, f === 5); vis(novec, f === 6);
+      MAP.forEach((c, i) => { const at = 7 + Math.floor(i / 2); vis(c.g, pD && f >= at); tone(c, f === at ? 'acc' : ''); });
+      vis(goal.g, f === 9); tone(goal, 'ok');
+    });
+  }
+},
+{
+  title: 'What goes in, what comes out',
+  say: [
+    `Let's look at an FPV run as a box, with inputs and outputs. There are three kinds of input.`,
+    `Input one is the RTL model. It must be synthesizable, which means it describes real hardware that could be turned into gates and flops. We will see why in a moment.`,
+    `Input two is the properties to check: the assertions, which must always hold, and the covers, which ask whether something can happen.`,
+    `Input three is the constraints. These are the assumptions about the inputs, plus the clock definition, the reset definition, and a few tool commands. Together, the constraints tell the tool which behaviors are legal.`,
+    `The tool then analyzes every execution path that the constraints allow. An execution path is one possible run of the design, cycle after cycle, starting from reset. The tool does not pick a few paths to try. It reasons about all of them together.`,
+    `Now the outputs. First, the determined results: assertions that are proven, and covers that are proven unreachable. Determined means the answer is final, for every possible run.`,
+    `Second, failing assertions. For each one, the tool gives a counterexample: a waveform that starts at reset and ends in the cycle where the assertion breaks.`,
+    `Third, reached covers. For each one, the tool gives an example waveform that shows one way to get there.`,
+    `Fourth, bounded or inconclusive results. Bounded means: no failure in the first N cycles after reset, but nothing is known beyond that. Inconclusive means the tool ran out of time or memory before it could decide.`,
+    `Fifth, notes about problems that affect the proofs. One is conflicting assumptions: assumptions that contradict each other, so no legal run is left, and nothing is really checked. Another is a combinational loop: logic that feeds back into itself without a flop in between.`,
+    `Why not always a full proof? Remember lesson two: these problems are extremely hard, and no tool can promise a full proof on every design. A bounded result is less than a proof, but it is still useful evidence, as we will see later in this lesson.`
+  ],
+  draw(r) {
+    on(0, head(r, 'FPV', 'What goes in, what comes out', 34));
+    const mid = { 'text-anchor': 'middle' };
+    const tool = rvG(r); R(tool, 350, 196, 170, 130, 'box', 12); T(tool, 435, 226, 'formal tool', 'td acc', 18, mid);
+    const IN = [['1 · RTL model', 'synthesizable: could become gates'], ['2 · properties', 'assertions + covers'], ['3 · constraints', 'assumes · clock · reset · commands']].map(([a, b], i) => {
+      const g = rvG(r), y = 128 + i * 92, rect = R(g, 60, y, 262, 74, 'chip', 10);
+      T(g, 78, y + 30, a, 'td', 18); T(g, 78, y + 56, b, 'tmuted', 13.5);
+      arrow(g, 322, y + 37, 350, 236 + (i - 1) * 24, 0, 4); return { g, rect };
+    });
+    // a fan of execution paths inside the tool
+    const fan = rvG(r);
+    el('circle', { cx: 368, cy: 280, r: 4, style: 'fill: var(--accent)' }, fan);
+    [[368, 280, 410, 258], [368, 280, 410, 302], [410, 258, 452, 248], [410, 258, 452, 268], [410, 302, 452, 292], [410, 302, 452, 312],
+      [452, 248, 500, 244], [452, 268, 500, 264], [452, 292, 500, 288], [452, 312, 500, 316]].forEach(([a, b, c, d]) => L(fan, a, b, c, d, 'edge', { style: 'stroke: var(--accent)' }));
+    lines(fan, 435, 352, ['every execution path', 'the constraints allow'], 'tb acc', 14.5, 20, mid);
+    const outA = rvG(r); arrow(outA, 520, 262, 556, 262, 0, 4);
+    const OUT = [['proven · unreachable', 'determined: final, for every run', 'td pass'], ['failing assertion', '+ a counterexample waveform', 'td fail'],
+      ['reached cover', '+ an example waveform', 'td pass'], ['bounded · inconclusive', 'no failure in N cycles · out of time', 'td acc'],
+      ['other notes', 'conflicting assumptions · comb. loops', 'td']].map(([a, b, cls], i) => {
+      const g = rvG(r), y = 124 + i * 70, rect = R(g, 560, y, 340, 60, 'chip', 10);
+      T(g, 578, y + 26, a, cls, 16); T(g, 578, y + 48, b, 'tmuted', 13); return { g, rect };
+    });
+    const hard = rvG(r); R(hard, 60, 414, 470, 90, 'box', 10);
+    T(hard, 78, 444, 'Full proofs are not always possible', 'td', 17);
+    T(hard, 78, 470, 'very hard problems (lesson 2): no tool can promise one', 'tb', 14.5);
+    T(hard, 78, 492, 'a bounded result is still useful evidence', 'tb acc', 14.5);
+    steps(Array.from({ length: 11 }, (_, k) => [[k]]), f => {
+      IN.forEach((c, i) => { vis(c.g, true); tone(c, f === i + 1 ? 'acc' : f < i + 1 ? 'dim' : ''); });
+      vis(tool, true); vis(fan, f >= 4);
+      vis(outA, f >= 5);
+      OUT.forEach((c, i) => { vis(c.g, f >= 5 + i); tone(c, f === 5 + i ? 'acc' : ''); });
+      vis(hard, f >= 10);
+    });
+  }
+},
+{
+  title: 'The state-space picture',
+  say: [
+    `To understand what an FPV tool really does, it helps to draw a picture. First, one word: a state is one set of values for all the flops in the design, at one moment in time.`,
+    `Draw every possible state as a point in a big rectangle. The unlock block we will use later has thirty five flops, so this rectangle holds two to the power thirty five states: about thirty four billion.`,
+    `The design starts in a reset state: the values the flops hold right after reset. That is this small region.`,
+    `From reset, the inputs steer the design to other states, cycle after cycle. Every state you can reach this way belongs to the reachable states: this oval. States outside the oval exist on paper, but no legal run can ever get there.`,
+    `Assumptions cut away parts of the picture. Each assumption rules out some input behaviors, so the states that only those behaviors could reach are removed. An assumption can even cut space that was unreachable anyway; that does no harm.`,
+    `An assertion marks a set of bad states: states where its rule is broken. For each assertion, the tool asks one question: can any legal run reach a bad state?`,
+    `Assertion A passes, because all of its bad states lie outside the reachable oval. No run that starts from reset can ever get there.`,
+    `Assertion B also passes. Its bad states do lie inside the oval, but only in the part that an assumption has cut away. Under our constraints, those states never happen.`,
+    `Assertion C fails. Part of its bad region is reachable, and not cut away. The tool shows the path from reset into that region, cycle by cycle. That path is the counterexample.`,
+    `A cover marks a set of good states: something we want to see happen. Cover one lies inside the reachable oval, so it is covered, and the tool shows a trace that gets there.`,
+    `Cover two is inside the oval too, but only in the part an assumption cut away. So it is unreachable. That is a warning sign: an assumption is too strong, and it is hiding real behavior.`,
+    `Cover three lies completely outside the oval, so it is unreachable as well. Maybe that behavior is truly impossible, or maybe a bug in the design blocks it. Either way, you want to know.`,
+    `So an FPV tool takes every property and finds where it sits in this picture. And here is the danger to remember: if the assumptions cut away too much, assertions pass for the wrong reason. Covers are how you catch that.`
+  ],
+  draw(r) {
+    on(0, head(r, 'FPV', 'The state-space picture', 34));
+    const mid = { 'text-anchor': 'middle' };
+    const box = rvG(r); R(box, 60, 125, 560, 380, 'box', 6); T(box, 76, 148, 'all possible states', 'tmuted', 14);
+    const dot = rvG(r); el('circle', { cx: 560, cy: 470, r: 5, style: 'fill: var(--ink)' }, dot); T(dot, 548, 475, 'one state', 'tmuted', 13, { 'text-anchor': 'end' });
+    const reach = rvG(r);
+    el('ellipse', { cx: 300, cy: 330, rx: 190, ry: 130, style: 'fill: var(--pass-wash); stroke: var(--pass); stroke-width: 2' }, reach);
+    T(reach, 190, 430, 'reachable states', 'tb pass', 14, mid);
+    const asm = rvG(r);
+    el('ellipse', { cx: 420, cy: 400, rx: 120, ry: 58, style: 'fill: var(--muted); fill-opacity: .35; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 4' }, asm);
+    T(asm, 470, 482, 'cut away by an assumption', 'tmuted', 13, mid);
+    const rst = rvG(r);
+    el('circle', { cx: 220, cy: 350, r: 22, style: 'fill: var(--accent-wash); stroke: var(--accent); stroke-width: 2' }, rst);
+    T(rst, 220, 355, 'reset', 'tm acc', 12, mid);
+    const bad = (x, y, w, h, lab) => {
+      const g = rvG(r), rect = R(g, x, y, w, h, 'box', 4);
+      rect.setAttribute('style', 'fill: var(--fail-wash); fill-opacity: .9; stroke: var(--fail); stroke-width: 2');
+      T(g, x + w / 2, y + h / 2 + 6, lab, 'td fail', 17, mid); return { g, rect };
+    };
+    const A = bad(470, 135, 130, 55, 'A'), B = bad(330, 380, 60, 36, 'B'), C = bad(150, 205, 90, 50, 'C');
+    const cex = rvG(r);
+    el('path', { d: 'M214 330 Q150 300 188 262', style: 'fill: none; stroke: var(--fail); stroke-width: 2.5; stroke-dasharray: 6 4', 'marker-end': 'url(#arr)' }, cex);
+    T(cex, 68, 194, 'counterexample', 'tm fail', 13);
+    const star = (x, y, n) => { const g = rvG(r); T(g, x, y, '★', 'acc', 28, mid); T(g, x + 16, y - 14, n, 'td acc', 14); return g; };
+    const s1 = star(310, 278, '1'), s2 = star(440, 410, '2'), s3 = star(575, 310, '3');
+    const tr1 = rvG(r);
+    el('path', { d: 'M238 338 Q268 300 296 274', style: 'fill: none; stroke: var(--pass); stroke-width: 2.5; stroke-dasharray: 6 4', 'marker-end': 'url(#arr)' }, tr1);
+    T(tr1, 250, 300, 'trace', 'tm pass', 12.5, { 'text-anchor': 'end' });
+    const P = [
+      ['A state', ['= one value for every flop,', 'at one moment.', 'Each point in the box', 'is one state.']],
+      ['How many?', ['unlock has 35 flops', '→ 2^35 states', '≈ 34 billion points']],
+      ['Reset states', ['where the design starts:', 'the flop values right', 'after reset']],
+      ['Reachable states', ['every state some legal', 'run from reset can reach.', 'Outside the oval:', 'exists only on paper.']],
+      ['Assumptions', ['rule out input behaviors,', 'so the states only they', 'could reach are cut away', '(even unreachable ones)']],
+      ['Assertion', ['marks BAD states.', 'Question: can a legal run', 'reach one?']],
+      ['A · passes', ['its bad states are all', 'outside the reachable oval']],
+      ['B · passes', ['its bad states are only in', 'the part an assumption', 'cut away']],
+      ['C · fails', ['part of it is reachable:', 'the path from reset into it', 'is the counterexample']],
+      ['Cover 1 · covered', ['good states inside the oval:', 'the tool shows a trace']],
+      ['Cover 2 · unreachable', ['only in the cut-away part:', 'an assumption is too', 'strong! It hides real', 'behavior.']],
+      ['Cover 3 · unreachable', ['outside the oval: truly', 'impossible, or a bug', 'blocks it']],
+      ['The danger', ['too-strong assumptions make', 'assertions pass for the', 'wrong reason.', 'Covers catch that.']]
+    ].map(([t, ls], i) => {
+      const g = rvG(r); R(g, 640, 125, 260, 220, 'chip', 10);
+      T(g, 658, 158, t, i === 8 || i === 12 ? 'td fail' : i === 6 || i === 7 || i === 9 ? 'td pass' : 'td acc', 18);
+      lines(g, 658, 192, ls, 'tb', 15, 23); return g;
+    });
+    steps(Array.from({ length: 13 }, (_, k) => [[k]]), f => {
+      vis(box, true); vis(dot, f <= 1);
+      vis(rst, f >= 2); vis(reach, f >= 3); vis(asm, f >= 4);
+      [[A, 6], [B, 7], [C, 8]].forEach(([b, at]) => { vis(b.g, f >= at); b.rect.style.strokeWidth = f === at ? '4' : '2'; });
+      vis(cex, f >= 8);
+      vis(s1, f >= 9); vis(tr1, f >= 9); vis(s2, f >= 10); vis(s3, f >= 11);
+      P.forEach((g, i) => vis(g, f === i));
+    });
+  }
+},
+{
+  title: 'Our example: a debug-port unlock',
+  say: [
+    `Now the example we will verify for the rest of this lesson. Many chips have a debug port: a back door that lets engineers look inside the chip, and change its state, while they test it.`,
+    `In a finished product that back door must stay locked, or anyone could use it. So our made up block, called unlock, guards the port. It opens only for a secret key.`,
+    `Here are its ports. Clk is the clock, and rst is the reset, active high. Cmd is a two bit command. Zero zero means idle. Zero one means: a key word is on the key input in this cycle. One zero means relock. And one one is reserved: the bus never sends it.`,
+    `Key is a sixteen bit input that carries one key word per cycle. Test mode is a factory test pin: when it is one, the port opens at once. And unlocked is the output: one means the port is open.`,
+    `A quick reminder about hex. One hex digit stands for four bits, so a sixteen bit word is written as four hex digits. The letters A to F stand for the values ten to fifteen.`,
+    `The specification says: the port opens one cycle after three key words arrive on three consecutive cycles. First C A F E, then zero zero four two, then F zero zero D. A relock command closes it again, and test mode opens it.`,
+    `Here is the intended waveform. In cycles one, two and three, cmd is zero one, and the key words are C A F E, zero zero four two, and F zero zero D. In cycle four, unlocked rises.`,
+    `Inside, the block keeps the two previous words in two sixteen bit registers: w one holds the older word, and w zero the newer one. Two valid bits, called v, remember whether those words really came with the key command.`,
+    `In the cycle of the third word, the block compares: both stored words were key words, w one equals C A F E, w zero equals zero zero four two, and the word arriving now equals F zero zero D. If all of that holds, it sets the unlocked flop.`,
+    `Counting the flops: sixteen plus sixteen plus two plus one makes thirty five, the number from the state space picture. And we have two verification goals. One: the right key opens the port. Two: no wrong key ever opens it.`,
+    `This design is made up for teaching, and it is small on purpose. Its files are on the course website, in the examples folder, under unlock, so you can run every result in this lesson yourself.`
+  ],
+  draw(r) {
+    on(0, head(r, 'BRING-UP', 'Our example: a debug-port unlock', 34));
+    const mid = { 'text-anchor': 'middle' };
+    // page 1: what a debug port is
+    const chip = rvG(r); R(chip, 380, 140, 300, 220, 'box', 12); T(chip, 530, 166, 'a chip', 'tmuted', 14, mid);
+    [['core', 440, 185], ['cache', 560, 185], ['registers', 440, 270], ['memory ctrl', 560, 270]].forEach(([t, x, y]) => {
+      R(chip, x, y, 105, 60, 'chip', 8); T(chip, x + 52, y + 35, t, 'tb', 14, mid); });
+    const port = rvG(r); R(port, 352, 220, 56, 60, 'chip', 8).setAttribute('style', 'stroke: var(--accent); stroke-width: 2.5');
+    T(port, 380, 302, 'debug port', 'tm acc', 13, mid);
+    const eng = rvG(r); R(eng, 60, 210, 210, 80, 'chip', 10);
+    T(eng, 165, 244, 'engineer + debug cable', 'tb', 14.5, mid); T(eng, 165, 268, 'look inside · change state', 'tmuted', 12.5, mid);
+    arrow(eng, 270, 250, 352, 250, 0, 4);
+    const lockG = rvG(r);
+    R(lockG, 368, 246, 24, 20, 'chip', 3).setAttribute('style', 'fill: var(--accent); stroke: var(--accent)');
+    el('path', { d: 'M373 246 V239 a7 7 0 0 1 14 0 V246', style: 'fill: none; stroke: var(--accent); stroke-width: 3' }, lockG);
+    T(lockG, 480, 410, 'unlock: the port opens only for a secret key', 'tb acc', 19, mid);
+    T(lockG, 480, 440, 'in a finished product, the back door must stay locked', 'tmuted', 15, mid);
+    // page 2: ports
+    const blk = rvG(r); R(blk, 300, 140, 200, 250, 'box', 12); T(blk, 400, 272, 'unlock', 'td', 24, mid);
+    const PIN = [['clk', 170], ['rst', 210], ['cmd[1:0]', 260], ['key[15:0]', 310], ['test_mode', 355]].map(([n, y]) => {
+      const g = rvG(r); arrow(g, 192, y, 300, y, 0, 4); const t = T(g, 184, y + 5, n, 'tm', 15, { 'text-anchor': 'end' }); return { g, t };
+    });
+    const outp = rvG(r); arrow(outp, 500, 265, 560, 265, 0, 4); const outT = T(outp, 566, 270, 'unlocked', 'tm', 15);
+    const cmdT = rvG(r); R(cmdT, 690, 140, 210, 180, 'chip', 10); T(cmdT, 704, 164, 'cmd encoding', 'tmuted', 13);
+    [['00', 'idle'], ['01', 'key word on key'], ['10', 'relock'], ['11', 'reserved: never sent']].forEach(([c, t], i) => {
+      T(cmdT, 704, 196 + i * 32, c, 'tm acc', 15); T(cmdT, 736, 196 + i * 32, t, 'tb', 14); });
+    const n1 = rvG(r); T(n1, 60, 440, 'clk: the clock     rst: reset, active high (1 = in reset)', 'tb', 16, { style: 'white-space:pre' });
+    T(n1, 60, 470, 'cmd: what the bus is doing in this cycle', 'tb', 16);
+    const n2 = rvG(r); T(n2, 60, 430, 'key[15:0]: one 16-bit key word per cycle', 'tb', 16);
+    T(n2, 60, 458, 'test_mode: factory test pin  →  opens the port at once', 'tb', 16, { style: 'white-space:pre' });
+    T(n2, 60, 486, 'unlocked: 1 = the port is open', 'tb acc', 16);
+    const hex = rvG(r); R(hex, 60, 412, 840, 92, 'chip', 10);
+    T(hex, 80, 442, 'one hex digit = 4 bits  ·  16 bits = 4 hex digits  ·  A B C D E F = 10 to 15', 'tb', 16, { style: 'white-space:pre' });
+    T(hex, 80, 476, 'C A F E  =  1100 1010 1111 1110', 'tm acc', 17, { style: 'white-space:pre' });
+    // page 3: spec + intended waveform
+    const spec = rvG(r); R(spec, 60, 126, 840, 80, 'chip', 10);
+    T(spec, 80, 158, 'opens 1 cycle after 3 consecutive key words:   CAFE → 0042 → F00D', 'tb', 17, { style: 'white-space:pre' });
+    T(spec, 80, 188, 'relock closes it  ·  test_mode opens it', 'tmuted', 15);
+    const wv = l4Wave(r, 200, 260, 110, [['rst', [1, 0, 0, 0, 0, 0]], ['cmd', ['00', '01', '01', '01', '00', '00']],
+      ['key', ['—', 'CAFE', '0042', 'F00D', '—', '—']], ['unlocked', [0, 0, 0, 0, 1, 1]]]);
+    const wm1 = wv.mark(1, 'accent', 3), wm2 = wv.mark(4, 'pass');
+    const wcap = rvG(r); T(wcap, 480, 420, 'intended behavior (cycle 0 = reset)', 'tmuted', 14, mid);
+    const wcap2 = rvG(r); T(wcap2, 480, 456, 'three key words on cycles 1, 2, 3  →  unlocked rises in cycle 4', 'tb acc', 17, mid);
+    // page 4: inside the block
+    const inside = rvG(r);
+    T(inside, 70, 205, 'key', 'tm', 15);
+    const flop = (g, x, y, w, t) => { R(g, x, y, w, 44, 'flop', 6); T(g, x + w / 2, y + 28, t, 'tm', 14, mid); };
+    flop(inside, 160, 182, 120, 'w0 (newer)'); flop(inside, 320, 182, 120, 'w1 (older)');
+    arrow(inside, 104, 204, 160, 204, 0, 4); arrow(inside, 280, 204, 320, 204, 0, 4);
+    T(inside, 70, 305, 'cmd==KEY', 'tm', 14); flop(inside, 160, 282, 120, 'v[1:0]'); arrow(inside, 140, 304, 160, 304, 0, 4);
+    T(inside, 220, 360, '16-bit registers + 2 valid bits', 'tmuted', 13, mid);
+    const cmp = rvG(r); R(cmp, 490, 150, 260, 200, 'box', 10); T(cmp, 506, 174, 'compare, in the 3rd word’s cycle', 'tmuted', 12.5);
+    [['cmd == KEY (now)', 'tm'], ['v  == 11', 'tm'], ['w1 == CAFE', 'tm'], ['w0 == 0042', 'tm'], ['key == F00D', 'tm']].forEach(([t, c], i) =>
+      T(cmp, 510, 204 + i * 28, t, c, 15, { style: 'white-space:pre' }));
+    el('path', { d: 'M104 196 V140 H470 V200 H488', style: 'fill: none; stroke: var(--muted); stroke-width: 1.5', 'marker-end': 'url(#arr)' }, cmp);
+    arrow(cmp, 440, 204, 490, 260, 0, 4); arrow(cmp, 280, 216, 490, 288, 0, 4); arrow(cmp, 280, 304, 490, 236, 0, 4);
+    flop(cmp, 790, 228, 100, 'unlocked'); arrow(cmp, 750, 250, 790, 250, 0, 4);
+    const cnt = rvG(r); T(cnt, 480, 392, '16 + 16 + 2 + 1  =  35 flops', 'td acc', 19, mid);
+    const g1 = chipEl(r, 60, 412, 840, 40, 'Goal 1 · the right key opens the port', 'td', 17);
+    const g2 = chipEl(r, 60, 462, 840, 40, 'Goal 2 · no wrong key ever opens it', 'td', 17);
+    // page 5: files
+    const files = l4Code(r, 120, 170, 720, 'course website · examples/unlock/', [
+      'unlock.sv          the design (RTL)',
+      'unlock_props.sv    its properties: assumes, covers, asserts',
+      'unlock_formal.sv   a small formal top that connects the two'], { size: 16 });
+    const fnote = rvG(r); T(fnote, 480, 340, 'made up for teaching · small on purpose', 'tb acc', 19, mid);
+    T(fnote, 480, 374, 'every run in this lesson can be repeated with the free EBMC tool', 'tmuted', 15, mid);
+    steps(Array.from({ length: 11 }, (_, k) => [[k]]), f => {
+      const p1 = f <= 1, p2 = f >= 2 && f <= 4, p3 = f >= 5 && f <= 6, p4 = f >= 7 && f <= 9;
+      vis(chip, p1); vis(port, p1); vis(eng, p1); vis(lockG, f === 1);
+      vis(blk, p2); PIN.forEach((p, i) => { vis(p.g, p2); p.t.setAttribute('class', 'tm' + ((f === 2 && i <= 2) || (f === 3 && i >= 3) ? ' acc' : '')); });
+      vis(outp, p2); outT.setAttribute('class', 'tm' + (f === 3 ? ' acc' : ''));
+      vis(cmdT, f === 2 || f === 3); vis(n1, f === 2); vis(n2, f === 3); vis(hex, f === 4);
+      vis(spec, p3); vis(wv.g, p3); vis(wcap, p3); vis(wcap2, f === 6); showEl(wm1, f === 6); showEl(wm2, f === 6);
+      vis(inside, p4); vis(cmp, f >= 8 && p4); vis(cnt, f === 9); vis(g1.g, f === 9); vis(g2.g, f === 9); tone(g1, 'ok'); tone(g2, 'ok');
+      vis(files.g, f === 10); vis(fnote, f === 10);
+    });
+  }
+},
+{
+  title: 'Step 1: compile the RTL',
+  say: [
+    `Bring up step one: compile the RTL. A formal tool reads your design much like a synthesis tool does. Synthesis is the step that turns RTL code into real gates and flops.`,
+    `So the RTL must be synthesizable: every line must describe hardware that could really be built. Most design code already is.`,
+    `What is not allowed? First, explicit time delays, like hash five, a gets b. A formal tool works in clock cycles, not in nanoseconds, so it cannot model such a delay. But the double hash delays inside SVA properties are fine, because they count clock cycles.`,
+    `Second, classes and other object oriented testbench code, such as UVM components. They describe software that drives a testbench, not hardware.`,
+    `Third, transistor level and signal strength constructs, like pull ups or weak assignments. Some tools can handle a few of these today, but they slow formal down, so avoid them.`,
+    `If a block cannot work without such code, it is probably an analog or behavioral model. Then either choose a different target for formal, or write a small synthesizable model of that logic.`,
+    `Keep your checkers out of the RTL. SystemVerilog has a bind statement, which attaches a property module to a design module from the outside, without editing a single line of the design.`,
+    `For example: bind unlock unlock props props, then dot star in brackets. This places an instance called props, of the module unlock props, inside every unlock. The dot star connects each of its ports to the signal with the same name.`,
+    `Our demo does the same thing in a slightly different way: a tiny top module, called unlock formal, contains both the design, named dut, and the property module, named props, wired to the same signals. The effect is identical.`,
+    `The advice: use bind, so that simulation only testbench code stays separate, and the RTL stays ready for formal at any time. Then the compile step is just a command line: the list of files, and the name of the top module.`
+  ],
+  draw(r) {
+    on(0, head(r, 'BRING-UP', 'Step 1: compile the RTL', 34));
+    const mid = { 'text-anchor': 'middle' };
+    // page 1: RTL → synthesis / formal
+    const rtl = l4Code(r, 60, 150, 380, 'RTL (unlock.sv, simplified)', [
+      'always_ff @(posedge clk)', '  if (rst)            unlocked <= 0;', '  else if (test_mode) unlocked <= 1;'], { size: 14 });
+    const syn = rvG(r); arrow(syn, 440, 190, 520, 190, 0, 4);
+    R(syn, 520, 150, 170, 80, 'chip', 10); T(syn, 605, 196, 'synthesis', 'td', 18, mid);
+    arrow(syn, 690, 190, 740, 190, 0, 4); R(syn, 740, 150, 160, 80, 'box', 10); T(syn, 820, 186, 'gates', 'tb', 16, mid); T(syn, 820, 210, '+ flops', 'tb', 16, mid);
+    const fml = chipEl(r, 520, 260, 380, 50, 'a formal tool reads it the same way', 'td acc', 17);
+    const sdef = chipEl(r, 60, 360, 840, 56, 'synthesizable = every line describes hardware that could really be built', 'td', 18);
+    // page 2: what is not allowed
+    const card = (y, title, bad, good, note) => {
+      const g = rvG(r), rect = R(g, 60, y, 840, 110, 'chip', 10);
+      T(g, 80, y + 30, title, 'td', 17);
+      T(g, 80, y + 62, '✗  ' + bad, 'tm fail', 15, { style: 'white-space:pre' });
+      if (good) T(g, 500, y + 62, '✓  ' + good, 'tm pass', 15, { style: 'white-space:pre' });
+      T(g, 80, y + 92, note, 'tmuted', 14); return { g, rect };
+    };
+    const K = [
+      card(124, '1 · explicit time delays', '#5 a = b;', 'req |-> ##2 gnt', 'formal counts clock cycles, not nanoseconds · ## in SVA is fine: it counts cycles'),
+      card(246, '2 · classes, object-oriented testbench code', 'class drv extends uvm_driver; … endclass', null, 'software that drives a testbench, not hardware'),
+      card(368, '3 · transistors and signal strengths', 'pullup(bus);   assign (weak0, weak1) n = x;', null, 'some tools cope with a few · they slow formal down · avoid them')];
+    // page 3: analog / behavioral blocks
+    const ana = rvG(r); R(ana, 60, 150, 320, 110, 'box', 10); T(ana, 220, 196, 'block needs #delays,', 'tb', 16, mid); T(ana, 220, 222, 'strengths, classes …', 'tb', 16, mid);
+    T(ana, 220, 290, '= probably analog / behavioral', 'tb acc', 16, mid);
+    arrow(ana, 380, 190, 470, 170, 0, 4); arrow(ana, 380, 220, 470, 260, 0, 4);
+    const o1 = chipEl(r, 470, 140, 430, 54, 'choose a different formal target', 'td', 17);
+    const o2 = chipEl(r, 470, 236, 430, 54, 'or write a small synthesizable model', 'td', 17);
+    // page 4: bind
+    const bnd = rvG(r);
+    R(bnd, 100, 150, 300, 160, 'box', 12); T(bnd, 250, 210, 'unlock', 'td', 22, mid); T(bnd, 250, 240, 'the design · not edited', 'tmuted', 14, mid);
+    R(bnd, 560, 150, 300, 160, 'chip', 12); T(bnd, 710, 210, 'unlock_props', 'td acc', 22, mid); T(bnd, 710, 240, 'the checkers', 'tmuted', 14, mid);
+    L(bnd, 400, 230, 560, 230, 'line', { style: 'stroke: var(--accent); stroke-dasharray: 7 5' }); T(bnd, 480, 220, 'bind', 'tm acc', 16, mid);
+    const bcode = chipEl(r, 100, 344, 760, 50, 'bind unlock unlock_props props (.*);', 'tm acc', 18);
+    const bexp = rvG(r);
+    T(bexp, 100, 434, 'unlock = the target module  ·  unlock_props = the checker module  ·  props = the instance name', 'tb', 14.5);
+    T(bexp, 100, 462, '(.*) = connect every checker port to the design signal with the same name', 'tb', 14.5);
+    // page 5: our formal top
+    const top = l4Code(r, 60, 140, 840, 'demo design · unlock_formal.sv  ·  the formal top', [
+      'module unlock_formal (input logic clk, rst, input logic [1:0] cmd,',
+      '                      input logic [15:0] key, input logic test_mode);',
+      '  logic unlocked;',
+      '  unlock       dut   (.clk(clk), .rst(rst), .cmd(cmd), .key(key),',
+      '                      .test_mode(test_mode), .unlocked(unlocked));',
+      '  unlock_props props (.clk(clk), .rst(rst), .cmd(cmd), .key(key),',
+      '                      .test_mode(test_mode), .unlocked(unlocked));',
+      'endmodule'], { size: 12.5, hl: { 3: 'acc', 4: 'acc', 5: 'acc', 6: 'acc' } });
+    const tnote = rvG(r); T(tnote, 480, 366, 'design (dut) + checkers (props) on the same signals  =  the same effect as bind', 'tb', 16, mid);
+    // page 6: advice + command line
+    const adv = chipEl(r, 60, 140, 840, 56, 'use bind: testbench code stays separate, the RTL stays ready for formal', 'td', 17);
+    const cmd = l4Code(r, 60, 230, 840, 'the compile step = a command line: the files + the top module', ['$ ' + L4_CMD], { size: 12.5 });
+    const cnote = rvG(r);
+    T(cnote, 80, 330, 'unlock.sv  unlock_props.sv  unlock_formal.sv', 'tm acc', 15); T(cnote, 520, 330, '← the files', 'tmuted', 14);
+    T(cnote, 80, 360, '--top unlock_formal', 'tm acc', 15); T(cnote, 520, 360, '← the top module', 'tmuted', 14);
+    T(cnote, 80, 390, '--reset unlock_formal.rst==1', 'tm', 15); T(cnote, 520, 390, '← the reset (step 5)', 'tmuted', 14);
+    steps(Array.from({ length: 10 }, (_, k) => [[k]]), f => {
+      const p1 = f <= 1, p2 = f >= 2 && f <= 4, p4 = f === 6 || f === 7;
+      vis(rtl.g, p1); vis(syn, p1); vis(fml.g, p1); tone(fml, 'acc'); vis(sdef.g, f === 1); tone(sdef, 'ok');
+      K.forEach((c, i) => { vis(c.g, p2 && f >= 2 + i); tone(c, f === 2 + i ? 'acc' : ''); });
+      vis(ana, f === 5); vis(o1.g, f === 5); vis(o2.g, f === 5);
+      vis(bnd, p4); vis(bcode.g, f === 7); tone(bcode, 'acc'); vis(bexp, f === 7);
+      vis(top.g, f === 8); vis(tnote, f === 8);
+      vis(adv.g, f === 9); tone(adv, 'ok'); vis(cmd.g, f === 9); vis(cnote, f === 9);
+    });
+  }
+}
+,
+{
+  title: 'Step 2: covers come first',
+  say: [
+    `Step two of the bring up is to write cover properties, and to write them before anything else. A cover, as you saw in lesson three, asks the tool a question: can this ever happen? If the answer is yes, the tool shows you one trace that gets there.`,
+    `Here is a story that has happened in more than one team. Engineers wrote page after page of assertions for a block, ran the formal tool, and every single assertion came back proven. They told everyone the block was verified.`,
+    `Weeks later, someone noticed that the reset had been set up with the wrong polarity: the tool treated reset as active when the signal was low, so it held the design in reset for ever. The design never did anything, and almost nothing had really been checked.`,
+    `Why did every assertion pass? An assertion only fails if some reachable state breaks it. If the design is stuck in reset, only the reset state is reachable, and it breaks nothing. So the proofs were true, but empty.`,
+    `One simple cover would have exposed it. A cover asking, can the port ever be unlocked, would have come back unreachable. That surprise would have made the team look at their setup at once.`,
+    `So here is the rule. Start every formal effort with covers. Each cover that is hit is evidence that the environment lets the design do real work. Each cover that turns out unreachable is a warning to investigate.`,
+    `What should you cover? First, every flow the specification describes: if the spec shows a waveform, turn it into a sequence and cover it. Second, interesting values on the inputs and outputs. Third, every kind of operation running to completion.`,
+    `Fourth, every state of every state machine. Fifth, every queue reaching empty, full, and almost full. And sixth, each error case the design must handle, such as a bad command arriving.`,
+    `Now our five covers for the unlock block. Locked c asks: can the port be locked? Unlocked c asks: can it be unlocked? Idle c and key c ask: can the idle command and the key command each appear?`,
+    `The last one, relock c, is a small sequence. The port is unlocked, then one cycle later a relock command arrives, and one cycle after that the port is locked again. It covers a whole flow from the spec, not just one value.`,
+    `One warning: do not overdo it. You could write one cover for every possible key value, but a sixteen bit key has sixty five thousand five hundred and thirty six values. That many covers slows the tool down and teaches you nothing. Cover special values only when the spec singles them out.`
+  ],
+  draw(r) {
+    on(0, head(r, 'BRING-UP', 'Step 2: covers come first', 34));
+    const def = chipEl(r, 60, 136, 840, 56, 'cover = a question: can this ever happen?   hit → the tool shows a trace', 'td', 19);
+    const st = [['pages of assertions', 'written for a block'], ['every one PROVEN ✓', '“the block is verified”'], ['reset polarity wrong', 'design stuck in reset']].map(([a, b], i) => {
+      const g = rvG(r), x = 60 + i * 290, rect = R(g, x, 214, 260, 80, 'chip', 10);
+      T(g, x + 130, 247, a, 'td', 18, { 'text-anchor': 'middle' }); T(g, x + 130, 275, b, 'tb', 15, { 'text-anchor': 'middle' });
+      if (i) arrow(g, x - 28, 254, x - 2, 254, 0, 2);
+      return { g, rect };
+    });
+    const why = rvG(r);
+    R(why, 60, 320, 420, 170, 'box', 10); T(why, 76, 344, 'all states', 'tmuted', 13);
+    el('circle', { cx: 150, cy: 420, r: 16, style: 'fill: var(--accent-wash); stroke: var(--accent); stroke-width: 2' }, why);
+    T(why, 150, 458, 'reset state only', 'tm', 12.5, { 'text-anchor': 'middle' });
+    R(why, 290, 350, 160, 110, 'box', 8).setAttribute('style', 'fill: var(--fail-wash); stroke: var(--fail); stroke-width: 2');
+    T(why, 370, 410, 'bad states', 'tb fail', 15, { 'text-anchor': 'middle' });
+    lines(why, 510, 360, ['only the reset state is reachable', 'it is not a bad state', '→ every assertion “passes”', 'true, but EMPTY'], 'tb', 17, 30);
+    const cov = rvG(r);
+    const cv = chipEl(cov, 60, 330, 840, 56, 'cover property (… unlocked)   →   UNREACHABLE ✗', 'td fail', 19); tone(cv, 'bad'); cv.g.classList.add('on');
+    T(cov, 480, 430, 'a surprise like this sends you straight back to the setup', 'tb', 17, { 'text-anchor': 'middle' });
+    const rule = rvG(r);
+    const ru = chipEl(rule, 60, 330, 840, 56, 'RULE: start every formal effort with covers', 'td acc', 21); tone(ru, 'acc'); ru.g.classList.add('on');
+    T(rule, 100, 430, 'cover hit  →  the environment lets the design do real work ✓', 'tb pass', 17);
+    T(rule, 100, 466, 'cover unreachable  →  a warning: investigate ✗', 'tb fail', 17);
+    const LIST = [['every flow in the spec', 'a spec waveform → a sequence → cover it'], ['interesting input and output values', ''], ['every kind of operation completes', ''],
+      ['every state of every state machine', ''], ['every queue: empty, full, almost full', ''], ['every error case', 'for example, a bad command arrives']];
+    const items = LIST.map(([a, b], i) => {
+      const g = rvG(r), y = 132 + i * 60, rect = R(g, 60, y, 840, 50, 'chip', 8);
+      el('circle', { cx: 86, cy: y + 25, r: 13, cls: 'node' }, g); T(g, 86, y + 30, String(i + 1), 'td acc', 14, { 'text-anchor': 'middle' });
+      T(g, 112, y + 31, a, 'td', 17); if (b) T(g, 880, y + 31, b, 'tmuted', 14, { 'text-anchor': 'end' });
+      return { g, rect };
+    });
+    const card = l4Code(r, 60, 128, 840, 'demo design · unlock_props.sv · the five covers', [
+      'locked_c:   cover property (@(posedge clk) disable iff (rst) !unlocked);',
+      'unlocked_c: cover property (@(posedge clk) disable iff (rst) unlocked);',
+      'idle_c:     cover property (@(posedge clk) disable iff (rst) cmd == IDLE);',
+      'key_c:      cover property (@(posedge clk) disable iff (rst) cmd == KEY);',
+      'relock_c:   cover property (@(posedge clk) disable iff (rst)',
+      '              unlocked ##1 cmd == RELOCK ##1 !unlocked);']);
+    const ex8 = rvG(r);
+    [['locked_c', 'can the port be locked?'], ['unlocked_c', 'can it be unlocked?'], ['idle_c', 'can the idle command appear?'], ['key_c', 'can the key command appear?']].forEach(([a, b], i) => {
+      T(ex8, 80, 330 + i * 34, a, 'tm acc', 15); T(ex8, 220, 330 + i * 34, b, 'tb', 16); });
+    const ex9 = rvG(r);
+    const rw = l4Wave(ex9, 260, 330, 120, [['unlocked', [1, 1, 0]], ['cmd', ['--', '10', '--']]], { cycles: false });
+    rw.g.classList.add('on');
+    ['t', 't + 1', 't + 2'].forEach((s, c) => T(ex9, 320 + c * 120, 322, s, 'tmuted', 13, { 'text-anchor': 'middle' }));
+    lines(ex9, 660, 352, ['unlocked, then relock,', 'then locked again:', 'a whole flow from the spec'], 'tb', 16, 26);
+    const warn = rvG(r);
+    const w1 = chipEl(warn, 60, 320, 840, 54, 'one cover per key value  =  65,536 covers  ✗', 'td fail', 19); tone(w1, 'bad'); w1.g.classList.add('on');
+    T(warn, 480, 404, 'slows the tool down, and teaches you nothing', 'tb', 16, { 'text-anchor': 'middle' });
+    const w2 = chipEl(warn, 60, 426, 840, 54, 'cover special values only when the spec singles them out ✓', 'td pass', 18); tone(w2, 'ok'); w2.g.classList.add('on');
+    steps(Array.from({ length: 11 }, (_, k) => [[k]]), f => {
+      const p1 = f <= 5;
+      vis(def.g, p1);
+      st.forEach((c, i) => { vis(c.g, p1 && f >= (i === 2 ? 2 : 1)); tone(c, i === 1 ? 'ok' : i === 2 ? 'bad' : ''); });
+      vis(why, f === 3); vis(cov, f === 4); vis(rule, f === 5);
+      items.forEach((c, i) => { vis(c.g, f === 6 ? i < 3 : f === 7); tone(c, (f === 6 && i < 3) || (f === 7 && i >= 3) ? 'acc' : ''); });
+      vis(card.g, f >= 8);
+      card.els.forEach((e, i) => e.setAttribute('class', 'tm' + ((f === 8 && i < 4) || (f === 9 && i >= 4) ? ' acc' : '')));
+      vis(ex8, f === 8); vis(ex9, f === 9); vis(warn, f === 10);
+    });
+  }
+},
+{
+  title: 'Step 3: a few assumptions',
+  say: [
+    `Step three is assumptions. An assumption is a promise about the inputs: something the outside world will always do, or never do. Formal only explores input sequences that keep every promise.`,
+    `You might think you should write every assumption up front. You can't. Nobody guesses all the needed assumptions in advance. So start with the few that are obviously needed, and add the rest as you learn.`,
+    `Finding the missing assumptions is the debug work. In fact, most of the hours in a formal project go into reading waveforms, spotting an input pattern that cannot really happen, and adding or fixing an assumption to rule it out.`,
+    `For the unlock block, one assumption is obvious. The command input is two bits wide, so it has four codes. Zero zero means idle, zero one means key word, one zero means relock, and one one is reserved: the bus that drives this block never sends it.`,
+    `So we write cmd legal: assume property, cmd is not equal to the two bit value one one. From now on, the tool will never drive the reserved code.`,
+    `What if we left it out? To the tool, every input value is possible, so it would happily try the reserved code. It might then report a failure that can never happen in the real chip. That is called a false failure, and it wastes your time.`,
+    `The opposite mistake is just as dangerous. If you add too many assumptions, or assumptions that are too strong, you rule out behavior that really can happen. This is called overconstraining.`,
+    `In an overconstrained setup, a real bug may sit in the part of the state space you cut away. The tool never looks there, so the assertions pass, and you get a proof that means nothing.`,
+    `This is exactly why covers matter. If an assumption is too strong, some cover you expected to hit becomes unreachable, and that tells you to look at your assumptions.`,
+    `One more thing. We have deliberately left out one assumption that this block needs. Look at the port list again, and see if you can spot it. We will find it together when we run the tool.`
+  ],
+  draw(r) {
+    on(0, head(r, 'BRING-UP', 'Step 3: a few assumptions', 34));
+    const def = chipEl(r, 60, 136, 840, 56, 'assumption = a promise about the inputs', 'td', 21);
+    const sub = rvG(r); T(sub, 480, 226, 'formal explores ONLY the input sequences that keep every promise', 'tb', 17, { 'text-anchor': 'middle' });
+    const loop = [['start with the obvious few', 'not every assumption up front'], ['run, read the waveforms', 'spot an impossible input pattern'], ['add or fix an assumption', 'rule that pattern out']].map(([a, b], i) => {
+      const g = rvG(r), x = 60 + i * 290, rect = R(g, x, 262, 260, 76, 'chip', 10);
+      T(g, x + 130, 293, a, 'td', 17, { 'text-anchor': 'middle' }); T(g, x + 130, 320, b, 'tb', 14, { 'text-anchor': 'middle' });
+      if (i) arrow(g, x - 28, 300, x - 2, 300, 0, 2);
+      return { g, rect };
+    });
+    const back = rvG(r);
+    el('path', { d: 'M770 340 Q625 410 480 342', cls: 'edge', 'marker-end': 'url(#arr)' }, back);
+    T(back, 625, 418, 'repeat', 'tmuted', 13, { 'text-anchor': 'middle' });
+    T(back, 480, 470, 'most hours of a formal project are spent in this loop', 'tb acc', 17, { 'text-anchor': 'middle' });
+    const CMD = [['00', 'idle'], ['01', 'key word on key'], ['10', 'relock'], ['11', 'reserved: never sent by the bus']];
+    const rows = CMD.map(([c, m], i) => {
+      const g = rvG(r), y = 128 + i * 44, rect = R(g, 60, y, 520, 38, 'chip', 6);
+      T(g, 84, y + 25, "cmd = 2'b" + c, 'tm', 15); T(g, 250, y + 25, m, 'tb', 16);
+      return { g, rect };
+    });
+    const card = l4Code(r, 60, 318, 840, 'demo design · unlock_props.sv · the one obvious assumption',
+      ["cmd_legal: assume property (@(posedge clk) cmd != 2'b11);   // the reserved code is never sent"], { hl: { 0: 'acc' } });
+    const ff = rvG(r);
+    const ffc = chipEl(ff, 60, 400, 840, 50, 'without it: the tool drives cmd = 11  →  a failure that can never happen', 'td fail', 17); tone(ffc, 'bad'); ffc.g.classList.add('on');
+    T(ff, 480, 484, 'a FALSE FAILURE: real-looking, impossible, a waste of time', 'tb', 16, { 'text-anchor': 'middle' });
+    const few = chipEl(r, 60, 136, 400, 56, 'too FEW assumptions', 'td', 19), many = chipEl(r, 500, 136, 400, 56, 'too MANY / too strong', 'td', 19);
+    const fewT = rvG(r); T(fewT, 260, 226, 'impossible inputs → false failures', 'tb', 16, { 'text-anchor': 'middle' });
+    const manyT = rvG(r); T(manyT, 700, 226, 'real behavior cut away = OVERCONSTRAINED', 'tb', 16, { 'text-anchor': 'middle' });
+    const oc = rvG(r);
+    R(oc, 60, 258, 840, 110, 'box', 10);
+    lines(oc, 84, 292, ['a real bug sits in the part you cut away  →  the tool never looks there', '→ every assertion passes  →  a proof that means NOTHING'], 'tb', 17, 32);
+    const cc = chipEl(r, 60, 396, 840, 54, 'covers catch it: a cover you expected to hit becomes UNREACHABLE', 'td pass', 18);
+    const PORTS = ['clk', 'rst', 'cmd[1:0]', 'key[15:0]', 'test_mode', 'unlocked  (out)'];
+    const ports = rvG(r);
+    T(ports, 480, 150, 'the unlock block’s ports', 'tmuted', 15, { 'text-anchor': 'middle' });
+    PORTS.forEach((p, i) => { const x = 60 + (i % 3) * 290, y = 172 + Math.floor(i / 3) * 70; R(ports, x, y, 260, 54, 'chip', 8); T(ports, x + 130, y + 34, p, 'tm', 17, { 'text-anchor': 'middle' }); });
+    T(ports, 480, 360, '?', 'td acc', 64, { 'text-anchor': 'middle' });
+    T(ports, 480, 420, 'one input still needs a promise. Which one?', 'tb', 18, { 'text-anchor': 'middle' });
+    T(ports, 480, 456, 'we will find it with the tool in run 1', 'tmuted', 15, { 'text-anchor': 'middle' });
+    steps(Array.from({ length: 10 }, (_, k) => [[k]]), f => {
+      vis(def.g, f <= 2); vis(sub, f === 0);
+      loop.forEach((c, i) => { vis(c.g, f >= 1 && f <= 2); tone(c, f === 1 && i === 0 ? 'acc' : f === 2 && i > 0 ? 'acc' : ''); });
+      vis(back, f === 2);
+      rows.forEach((c, i) => { vis(c.g, f >= 3 && f <= 5); tone(c, i === 3 && f >= 3 && f <= 5 ? 'bad' : ''); });
+      vis(card.g, f >= 4 && f <= 5); vis(ff, f === 5);
+      vis(few.g, f >= 6 && f <= 8); vis(many.g, f >= 6 && f <= 8); vis(fewT, f >= 6 && f <= 8); vis(manyT, f >= 6 && f <= 8);
+      tone(few, ''); tone(many, f >= 6 && f <= 8 ? 'bad' : '');
+      vis(oc, f >= 7 && f <= 8); vis(cc.g, f === 8); tone(cc, f === 8 ? 'ok' : '');
+      vis(ports, f === 9);
+    });
+  }
+},
+{
+  title: 'Step 4: assertions',
+  say: [
+    `Step four is the assertions: the rules the design must obey. Assertions are what most people think formal is about. But on a first bring up, keep this in mind: looking at the cover traces matters more than the assertion results.`,
+    `Imagine the tool says: all assertions proven. On its own, that tells you very little. Maybe the design is correct. Or maybe an assumption is too strong, and the tool checked almost nothing. Only the covers can tell you which.`,
+    `Our first goal was: the right key opens the port. We write the key entry as a named sequence called right key. In the first cycle, cmd is key and key equals K zero. In the next cycle, cmd is key and key equals K one. In the cycle after that, cmd is key and key equals K two.`,
+    `Then the assertion right key unlocks says: right key, then the non overlapping arrow, then unlocked. The sequence finishes matching at cycle three, so the non overlapping arrow checks unlocked one cycle later, at cycle four.`,
+    `Is that enough? No. It says the right key opens the port, but not that only the right key does. A design that opened for every key would pass it. What we really want is an if and only if: the port opens if the right key came, and only if the right key came.`,
+    `So we also need the other direction: if the port opens, then the right key came just before. To write it, we use two sampled value functions from lesson three.`,
+    `Dollar rose of unlocked is true in a cycle where unlocked is one now, but was zero at the previous clock edge. In other words, it marks the moment the port opens.`,
+    `Dollar past of an expression, comma N, gives the value that expression had N clock edges ago. So if the port opens at cycle four, dollar past with three looks back at cycle one, with two at cycle two, and with one at cycle three.`,
+    `Now the three assertions. Only w zero: when unlocked rises, three cycles earlier there was a key command carrying K zero. Only w one: two cycles earlier, a key command carrying K one. Only w two: one cycle earlier, a key command carrying K two.`,
+    `Why three small assertions instead of one? When one fails, its name already tells you which word was wrong. You could join all three with and, into one big assertion. It would be just as correct, but when it fails, you must dig through the waveform to find out which part broke.`,
+    `So, two pieces of advice for writing assertions. First, keep each one as simple as you can: several small assertions beat one big one.`,
+    `Second, for every implication you write, ask yourself: do I mean one direction, or do I need both directions? Here, we needed both.`
+  ],
+  draw(r) {
+    on(0, head(r, 'BRING-UP', 'Step 4: assertions', 34));
+    const first = chipEl(r, 60, 136, 840, 56, 'first bring-up: cover traces matter MORE than assertion results', 'td acc', 19);
+    const allp = chipEl(r, 230, 220, 500, 52, 'tool: ALL ASSERTIONS PROVEN ✓', 'td pass', 19);
+    const two = rvG(r);
+    const ca = chipEl(two, 60, 300, 400, 64, 'the design is correct?', 'td', 17); ca.g.classList.add('on');
+    const cb = chipEl(two, 500, 300, 400, 64, 'an assumption too strong → nothing checked?', 'td fail', 16); cb.g.classList.add('on'); tone(cb, 'bad');
+    T(two, 480, 410, 'only the covers can tell you which', 'tb acc', 18, { 'text-anchor': 'middle' });
+    const seq = l4Code(r, 60, 126, 840, 'demo design · unlock_props.sv · goal 1: the right key opens the port', [
+      'sequence right_key;',
+      '  (cmd == KEY && key == K0) ##1 (cmd == KEY && key == K1) ##1 (cmd == KEY && key == K2);',
+      'endsequence',
+      'right_key_unlocks: assert property (@(posedge clk) disable iff (rst) right_key |=> unlocked);'], { size: 13 });
+    const WROWS = [['cmd', ['01', '01', '01', '00']], ['key', ['CAFE', '0042', 'F00D', '----']], ['unlocked', [0, 0, 0, 1]]];
+    const w1 = l4Wave(r, 200, 282, 150, WROWS, { first: 1 });
+    const w1m = w1.mark(0, 'accent', 2), w1n = w1.mark(3, 'pass');
+    const w1t = rvG(r); T(w1t, 480, 420, 'right_key matches over cycles 1 → 3   (K0 = CAFE, K1 = 0042, K2 = F00D)', 'tb', 16, { 'text-anchor': 'middle' });
+    const w1u = rvG(r); T(w1u, 480, 420, '|=>  checks unlocked one cycle after the match ends  →  cycle 4', 'tb pass', 17, { 'text-anchor': 'middle' });
+    const dirA = chipEl(r, 60, 136, 400, 56, 'right key  ⇒  port opens   ✓ have it', 'td', 17);
+    const dirB = chipEl(r, 500, 136, 400, 56, 'port opens  ⇒  right key   ? missing', 'td', 17);
+    const iff = rvG(r);
+    T(iff, 480, 246, 'a design that opened for EVERY key would pass the first one', 'tb', 17, { 'text-anchor': 'middle' });
+    T(iff, 480, 300, 'we want: opens  IF AND ONLY IF  the right key came', 'td acc', 20, { 'text-anchor': 'middle' });
+    const oth = rvG(r); T(oth, 480, 146, 'the other direction: if the port opens, the right key came just before', 'tb', 18, { 'text-anchor': 'middle' });
+    const w2 = l4Wave(r, 200, 202, 150, WROWS, { first: 1 });
+    const w2m = w2.mark(3, 'accent');
+    const C = c => 275 + c * 150;
+    const pastG = [3, 2, 1].map((n, i) => {
+      const g = rvG(r), y = 330 + i * 30, xb = C(3 - n);
+      el('path', { d: `M${C(3)} 308 L${C(3)} ${y} L${xb} ${y} L${xb} 312`, cls: 'edge', 'marker-end': 'url(#arr)', style: 'stroke: var(--accent)' }, g);
+      T(g, (C(3) + xb) / 2, y - 5, '$past(…, ' + n + ')', 'tm acc', 13, { 'text-anchor': 'middle' });
+      return g;
+    });
+    const roseT = rvG(r); T(roseT, 480, 450, '$rose(unlocked): 0 at the previous edge, 1 now  →  the moment the port opens', 'tb', 16, { 'text-anchor': 'middle' });
+    const pastT = rvG(r); T(pastT, 480, 450, '$past(x, N) = the value x had N clock edges ago', 'tb', 17, { 'text-anchor': 'middle' });
+    T(pastT, 480, 480, 'opens at cycle 4  →  look back at cycles 3, 2 and 1', 'tmuted', 15, { 'text-anchor': 'middle' });
+    const only = l4Code(r, 60, 126, 840, 'demo design · unlock_props.sv · goal 2: ONLY the right key opens the port', [
+      'only_w0: assert property (@(posedge clk) disable iff (rst)',
+      '           $rose(unlocked) |-> $past(cmd == KEY && key == K0, 3));',
+      'only_w1: assert property (@(posedge clk) disable iff (rst)',
+      '           $rose(unlocked) |-> $past(cmd == KEY && key == K1, 2));',
+      'only_w2: assert property (@(posedge clk) disable iff (rst)',
+      '           $rose(unlocked) |-> $past(cmd == KEY && key == K2, 1));']);
+    const onlyT = rvG(r);
+    [['only_w0', 'word 1 = K0', '3 cycles back'], ['only_w1', 'word 2 = K1', '2 cycles back'], ['only_w2', 'word 3 = K2', '1 cycle back']].forEach(([a, b, c], i) => {
+      const x = 60 + i * 290; R(onlyT, x, 316, 260, 76, 'chip', 8);
+      T(onlyT, x + 130, 344, a, 'tm acc', 16, { 'text-anchor': 'middle' }); T(onlyT, x + 130, 372, b + '  ·  ' + c, 'tb', 14, { 'text-anchor': 'middle' }); });
+    const big = l4Code(r, 60, 300, 840, 'one big assertion instead: equally correct, harder to debug', [
+      'only_all: assert property (@(posedge clk) disable iff (rst) $rose(unlocked) |->',
+      '    $past(cmd == KEY && key == K0, 3) &&',
+      '    $past(cmd == KEY && key == K1, 2) &&',
+      '    $past(cmd == KEY && key == K2, 1));'], { size: 13 });
+    const bigT = rvG(r);
+    T(bigT, 480, 446, 'small ones: the failing NAME tells you which word ✓', 'tb pass', 16, { 'text-anchor': 'middle' });
+    T(bigT, 480, 476, 'big one: it fails, and you dig through the waveform to find which part ✗', 'tb fail', 16, { 'text-anchor': 'middle' });
+    const adv1 = chipEl(r, 60, 170, 840, 60, 'keep each assertion simple: several small ones beat one big one', 'td', 18);
+    const adv2 = chipEl(r, 60, 260, 840, 60, 'for every implication ask: one direction, or both?', 'td', 18);
+    const advT = rvG(r); T(advT, 480, 370, 'here: both  →  right_key_unlocks  +  only_w0, only_w1, only_w2', 'tm acc', 16, { 'text-anchor': 'middle' });
+    steps(Array.from({ length: 12 }, (_, k) => [[k]]), f => {
+      vis(first.g, f <= 1); tone(first, f === 0 ? 'acc' : '');
+      vis(allp.g, f === 1); tone(allp, f === 1 ? 'ok' : ''); vis(two, f === 1);
+      vis(seq.g, f >= 2 && f <= 3);
+      seq.els.forEach((e, i) => e.setAttribute('class', 'tm' + ((f === 2 && i < 3) || (f === 3 && i === 3) ? ' acc' : '')));
+      vis(w1.g, f >= 2 && f <= 3); showEl(w1m, f === 2); showEl(w1n, f === 3); vis(w1t, f === 2); vis(w1u, f === 3);
+      vis(dirA.g, f === 4); vis(dirB.g, f === 4); tone(dirA, f === 4 ? 'ok' : ''); tone(dirB, f === 4 ? 'acc' : ''); vis(iff, f === 4);
+      vis(oth, f >= 5 && f <= 7); vis(w2.g, f >= 5 && f <= 7); showEl(w2m, f >= 6 && f <= 7);
+      pastG.forEach(g => vis(g, f === 7)); vis(roseT, f === 6); vis(pastT, f === 7);
+      vis(only.g, f >= 8 && f <= 9); vis(onlyT, f === 8); vis(big.g, f === 9); vis(bigT, f === 9);
+      vis(adv1.g, f >= 10); vis(adv2.g, f >= 11); vis(advT, f >= 11);
+      tone(adv1, f === 10 ? 'acc' : ''); tone(adv2, f === 11 ? 'acc' : '');
+    });
+  }
+},
+{
+  title: 'Step 5: clocks and resets',
+  say: [
+    `Step five tells the tool about clocks and resets. Concurrent assertions are always tied to a clock, so the tool must know which input is the clock.`,
+    `For a simple design, you just name the clock input. The tool then drives it as a perfect clock: zero, one, zero, one, for ever. With several clocks, you also say how fast each one runs compared with the others, for example one clock twice as fast as another.`,
+    `Sometimes the clock is made inside the design, for example by a P L L, a phase locked loop: an analog circuit that generates a clock. Formal tools only understand digital logic, so they cannot analyze a P L L.`,
+    `The answer is to black box it. A black box replaces a module by an empty box: the tool ignores everything inside, and treats the box's outputs as free inputs. Then you declare the clock output of the P L L as a clock, just like a primary input.`,
+    `Now resets. If you don't describe a reset, formal starts every flop at any value at all. For the unlock block, the port could simply start out unlocked, and the key assertions would fail for a silly reason.`,
+    `Real hardware does not start like that. It is held in reset for a while, which puts every flop into a known start value. So we give the tool a reset sequence: which input is the reset, which value means active, and for how long.`,
+    `In a typical commercial formal tool, these are two short commands, something like: clock clk, and reset, rst equals one. The exact syntax differs from tool to tool.`,
+    `In E B M C, the free tool we use, the reset is one command line option: dash dash reset, unlock formal dot rst, equals equals one. It means: in cycle zero, the reset cycle, rst is one. After that, the tool is free to explore.`,
+    `Here is a real trace from our second run, just its first two cycles. In cycle zero, unlocked shows one. That is not a bug. Before reset takes effect, the flop holds a random value, and formal simply shows the value it picked.`,
+    `At the clock edge at the end of cycle zero, reset clears the flop, so from cycle one on, unlocked is zero. From that known start, the tool explores every legal input sequence.`,
+    `Formal tools usually work out the shortest reset that is enough: they keep reset on only until no flop changes any more. Simulation tends to use a much longer reset, just to be safe, which is one reason simulation traces are longer.`
+  ],
+  draw(r) {
+    on(0, head(r, 'BRING-UP', 'Step 5: clocks and resets', 34));
+    const clk = chipEl(r, 60, 136, 840, 56, 'concurrent assertions are tied to a clock → tell the tool which input it is', 'td', 18);
+    const cw = l4Wave(r, 200, 244, 50, [['clk', [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1]], ['clk_slow', [0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1]]], { cycles: false });
+    const cwt = rvG(r);
+    T(cwt, 480, 362, 'tool command: clock clk  →  a perfect 0 1 0 1 …, for ever', 'tm', 15, { 'text-anchor': 'middle' });
+    T(cwt, 480, 396, 'several clocks: also give their ratio (here clk runs twice as fast as clk_slow)', 'tb', 16, { 'text-anchor': 'middle' });
+    const des = rvG(r);
+    R(des, 100, 150, 760, 230, 'box', 12); T(des, 120, 176, 'design', 'tmuted', 14);
+    const lg = chipEl(des, 600, 222, 220, 90, 'digital logic', 'td', 18); lg.g.classList.add('on');
+    arrow(des, 340, 267, 600, 267, 0, 4); T(des, 470, 256, 'pll_clk', 'tm acc', 15, { 'text-anchor': 'middle' });
+    const pll = chipEl(r, 160, 222, 180, 90, 'PLL', 'td', 22);
+    const pllT = rvG(r); T(pllT, 250, 300, 'analog: makes a clock', 'tmuted', 12.5, { 'text-anchor': 'middle' });
+    const noA = rvG(r); T(noA, 480, 430, 'formal tools only understand digital logic  →  they cannot analyze a PLL', 'tb fail', 17, { 'text-anchor': 'middle' });
+    const bb = rvG(r);
+    R(bb, 160, 222, 180, 90, 'chip', 8).setAttribute('style', 'stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 7 5; fill: var(--stage)');
+    T(bb, 250, 258, 'black box', 'td acc', 19, { 'text-anchor': 'middle' }); T(bb, 250, 286, 'inside ignored', 'tmuted', 13, { 'text-anchor': 'middle' });
+    T(bb, 480, 430, 'its outputs become free inputs  →  declare pll_clk as a clock', 'tb acc', 17, { 'text-anchor': 'middle' });
+    const FL = [['unlocked', '?', '0'], ['w0', '????', '0000'], ['w1', '????', '0000'], ['v', '??', '00']];
+    const fl = FL.map(([n], i) => chipEl(r, 60 + i * 215, 140, 195, 56, n + ' = ?', 'tm', 17));
+    const nor = rvG(r);
+    T(nor, 480, 236, 'no reset described  →  every flop starts at ANY value', 'tb', 17, { 'text-anchor': 'middle' });
+    const norc = chipEl(nor, 60, 268, 840, 54, 'unlocked could start at 1  →  key assertions fail for a silly reason', 'td fail', 17); tone(norc, 'bad'); norc.g.classList.add('on');
+    const rs = rvG(r);
+    const rsw = l4Wave(rs, 260, 262, 110, [['rst', [1, 1, 0, 0, 0]], ['unlocked', ['?', '0', '0', '0', '0']]]);
+    rsw.g.classList.add('on');
+    T(rs, 480, 380, 'reset sequence: which input · which value is active · for how long', 'tb', 17, { 'text-anchor': 'middle' });
+    T(rs, 480, 412, 'held in reset for a while  →  every flop gets a known start value', 'tmuted', 15, { 'text-anchor': 'middle' });
+    const gen = l4Code(r, 60, 132, 840, 'a typical commercial formal tool (the exact syntax differs from tool to tool)', [
+      'clock clk', 'reset rst = 1          // the reset input and its active value, held for the first cycles'], { size: 14 });
+    const eb = l4Code(r, 60, 250, 840, 'EBMC, the free tool in this course', [
+      'ebmc unlock.sv unlock_props.sv unlock_formal.sv --top unlock_formal \\',
+      '     --reset unlock_formal.rst==1 --bound 10',
+      '',
+      '// --reset …: in cycle 0 (the reset cycle) rst is 1; after that the tool explores freely'], { size: 13.5, hl: { 1: 'acc' } });
+    const trRows = L4_TR.r2_right_key.filter(([n]) => n === 'rst' || n === 'unlocked').map(([n, v]) => [n, v.slice(0, 2)]);
+    const trH = rvG(r); T(trH, 60, 150, 'real trace · run 2 · its first two cycles  (cycle 0 = the reset cycle)', 'tmuted', 14);
+    const tw = l4Wave(r, 200, 210, 160, trRows);
+    const t0 = tw.mark(0, 'accent'), t1 = tw.mark(1, 'pass');
+    const tx0 = rvG(r); lines(tx0, 590, 236, ['cycle 0: unlocked = 1', 'a random value before reset', 'formal just shows the one it picked'], 'tb', 17, 30);
+    const tx1 = rvG(r); lines(tx1, 590, 236, ['clock edge: reset clears the flop', 'from cycle 1 on: unlocked = 0', 'a known start state ✓'], 'tb', 17, 30);
+    const tx1b = rvG(r); T(tx1b, 480, 380, 'from here the tool explores every legal input sequence', 'tb acc', 17, { 'text-anchor': 'middle' });
+    const fr = chipEl(r, 60, 170, 840, 60, 'formal: the shortest reset that is enough (until no flop changes)', 'td pass', 18);
+    const sm = chipEl(r, 60, 260, 840, 60, 'simulation: a long reset, just to be safe  →  longer traces', 'td', 18);
+    steps(Array.from({ length: 11 }, (_, k) => [[k]]), f => {
+      vis(clk.g, f <= 1); tone(clk, f === 0 ? 'acc' : ''); vis(cw.g, f === 1); vis(cwt, f === 1);
+      vis(des, f >= 2 && f <= 3); vis(pll.g, f === 2); vis(pllT, f === 2); tone(pll, f === 2 ? 'bad' : ''); vis(noA, f === 2); vis(bb, f === 3);
+      fl.forEach((c, i) => { vis(c.g, f >= 4 && f <= 5); c.t.textContent = FL[i][0] + ' = ' + FL[i][f >= 5 ? 2 : 1]; tone(c, f === 5 ? 'ok' : f === 4 && i === 0 ? 'bad' : ''); });
+      vis(nor, f === 4); vis(rs, f === 5);
+      vis(gen.g, f >= 6 && f <= 7); vis(eb.g, f === 7);
+      vis(trH, f >= 8 && f <= 9); vis(tw.g, f >= 8 && f <= 9); showEl(t0, f === 8); showEl(t1, f === 9);
+      vis(tx0, f === 8); vis(tx1, f === 9); vis(tx1b, f === 9);
+      vis(fr.g, f === 10); vis(sm.g, f === 10); tone(fr, f === 10 ? 'ok' : '');
+    });
+  }
+}
+,
+{
+  title: 'Run 1: look at the covers first',
+  say: [
+    `All five pieces are in place: the RTL, the covers, one assumption, four assertions, and the clock and reset. So we press run. This is the real command we gave to E B M C, the free formal tool, and below it, the real result for every property.`,
+    `Read the command from left to right. First the three files and the top module. Then the reset: r s t is one in cycle zero. Bound ten means: search every possible run of the first ten cycles. The minus D switches put the two bugs we planted into this copy of the RTL, and leave out one assumption that we have not written yet. In real life you would not know the bugs are there, so we will hunt for them as if we did not know either.`,
+    `Now the tool's words. ASSUMED means an assumption is in use. For a cover, PROVED means the tool found a trace that reaches it, so the cover is covered. And REFUTED means the tool found a counterexample: a trace that breaks the assertion.`,
+    `The result: all five covers are hit, shown in green. And all four assertions are refuted, shown in red. Not one assertion survived.`,
+    `A beginner's first thought is: the RTL is broken, let me debug the assertions. Stop right there. The rule is: before you debug any assertion failure, look at the traces of your main covers, and check that they look sensible.`,
+    `Why? A cover trace shows you a run that your environment allows. If the environment itself is wrong, for example a missing assumption, then the assertion failures are noise, not bugs. So fix the environment first, then debug the assertions.`,
+    `The first cover, locked c, is easy. Right after reset the port is locked. That is exactly what we expect, and there is nothing more to learn from it.`,
+    `The second cover, unlocked c, is more interesting. The tool reached unlocked only two cycles after reset. But think about the spec: three key words, one per cycle, and then one more cycle before the port opens. So the earliest possible unlock is cycle four. Cycle two is suspicious.`,
+    `Here is the shortest trace for that cover. Cycle zero is the reset cycle. In cycle one, the command is idle, no key word at all, but test mode is one. In cycle two, unlocked is one. Of course: the factory test pin opens the port at once. We forgot about the test mode pin.`,
+    `There are two ways to fix this. Option one: account for test mode in every property. For example, only w zero starts checking only when unlocked rose and test mode was zero in the cycle before, and the same idea goes into only w one, only w two and the cover. Option two: add one assumption, no test mode, which says test mode stays zero in this environment.`,
+    `Which one is right depends on your goal. If the test mode logic is new or risky, choose option one, or check test mode in its own separate run. If test mode is not what you are verifying today, option two is simpler: one line. We take option two.`,
+    `And the counterexample for only w zero tells the same story. Test mode goes high in cycle one, and the port opens in cycle two without any key. One fix to the environment removes this whole family of false failures at once.`
+  ],
+  draw(r) {
+    on(0, head(r, 'DEBUG', 'Run 1: look at the covers first', 34));
+    const RB = 116;
+    const rb = runBox(r, 60, RB, 840, L4_CMD + ' ' + L4_RUN.r1.opts, L4_RUN.r1.rows);
+    const rowHl = (box, y0, i, j, col) => {
+      const m = R(box.g, 66, y0 + 46 + 25 * (i + 1) - 18, 828, 25 * (j - i + 1), 'hlbox', 5);
+      m.setAttribute('style', 'fill: none; stroke: var(--' + col + '); stroke-width: 2'); m.style.display = 'none'; return m;
+    };
+    const hAs = rowHl(rb, RB, 0, 0, 'accent'), hC = rowHl(rb, RB, 1, 4, 'pass'), hA = rowHl(rb, RB, 5, 8, 'fail');
+    const expl = rvG(r);
+    T(expl, 60, 428, 'three files + --top: what to compile   ·   --reset …rst==1: rst is 1 in cycle 0 (the reset cycle)', 'tb', 15);
+    T(expl, 60, 456, '--bound 10: search every run of the first 10 cycles', 'tb', 15);
+    T(expl, 60, 484, '-D TYPO -D LOOSE: the two planted bugs are in   ·   -D NO_TM_ASSUME: one assumption left out', 'tb acc', 15);
+    const leg = rvG(r);
+    T(leg, 60, 428, 'ASSUMED  =  an assumption in use', 'tb', 16);
+    T(leg, 60, 456, 'PROVED (for a cover)  =  a trace was found that reaches it  =  covered', 'tb pass', 16);
+    T(leg, 60, 484, 'REFUTED  =  a counterexample was found: a trace that breaks the assertion', 'tb fail', 16);
+    const sum = rvG(r);
+    T(sum, 480, 446, '5 covers hit ✓      ·      4 assertions REFUTED ✗', 'td', 22, { 'text-anchor': 'middle' });
+    T(sum, 480, 482, 'not one assertion survived', 'tmuted', 15, { 'text-anchor': 'middle' });
+    // page 2: instinct vs rule
+    const inst = chipEl(r, 60, 150, 840, 56, '“All four assertions fail, so the RTL is broken!”', 'td fail', 20); tone(inst, 'bad');
+    const rule = chipEl(r, 60, 230, 840, 56, 'First: look at the cover traces. Do they look sensible?', 'td pass', 20); tone(rule, 'ok');
+    const why = rvG(r);
+    T(why, 80, 346, '• a cover trace = a run that your environment allows', 'tb', 17);
+    T(why, 80, 380, '• environment wrong (e.g. a missing assumption)  ⇒  assertion failures are noise, not bugs', 'tb', 17);
+    T(why, 80, 414, '• so: fix the environment first, then debug the assertions', 'tb acc', 17);
+    // page 3: the covers, one by one
+    const cl = chipEl(r, 60, 128, 840, 44, 'locked_c  ·  reached right after reset: the port is locked ✓   (nothing to learn)', 'tb', 16);
+    const cu = chipEl(r, 60, 182, 840, 44, 'unlocked_c  ·  reached only 2 cycles after reset  ?!', 'tb', 16);
+    const spec = rvG(r);
+    T(spec, 60, 272, 'the spec: the earliest unlock is cycle 4', 'td', 18);
+    ['cycle 1 · CAFE', 'cycle 2 · 0042', 'cycle 3 · F00D', 'cycle 4 · unlocked'].forEach((t, i) => {
+      chipText(spec, 60 + i * 212, 292, 196, 44, t, i === 3 ? 'tm pass' : 'tm', 15);
+      if (i) arrow(spec, 60 + i * 212 - 16, 314, 60 + i * 212, 314, 0, 2);
+    });
+    T(spec, 60, 384, 'the tool found unlocked at cycle 2  →  something lets the port open without the key', 'tb fail', 17);
+    const wt1 = rvG(r); T(wt1, 60, 250, 'shortest cover trace · unlocked_c (run 1)', 'tmuted', 12.5);
+    const w1 = l4Wave(r, 210, 270, 130, L4_TR.r1_unlocked_c);
+    const m1a = w1.mark(1, 'accent'), m1b = w1.mark(2, 'fail');
+    const ann1 = rvG(r);
+    T(ann1, 640, 300, 'cycle 0: reset', 'tmuted', 15);
+    T(ann1, 640, 330, 'cycle 1: cmd idle, no key,', 'tb', 15); T(ann1, 640, 352, 'but test_mode = 1', 'tb acc', 15);
+    T(ann1, 640, 384, 'cycle 2: unlocked = 1', 'tb fail', 15);
+    T(ann1, 640, 420, 'we forgot the test-mode pin!', 'td', 16);
+    // page 4: two fixes
+    const o1 = l4Code(r, 60, 128, 840, 'option 1 · account for test mode in every property', [
+      'only_w0: assert property (@(posedge clk) disable iff (rst)',
+      '    $rose(unlocked) && !$past(test_mode) |-> $past(cmd == KEY && key == K0, 3));',
+      '// … and the same idea in only_w1, only_w2 and the cover unlocked_c'], { hl: { 1: 'acc' } });
+    const o2 = l4Code(r, 60, 244, 840, 'option 2 · one assumption for this environment', [
+      'no_test_mode:  assume property (@(posedge clk) !test_mode);'], { hl: { 0: 'acc' } });
+    const choice = rvG(r);
+    T(choice, 80, 346, 'test-mode logic new or risky?   →   option 1  (or check test mode in its own run)', 'tb', 17);
+    T(choice, 80, 380, 'not today’s focus?   →   option 2: simpler, one line', 'tb', 17);
+    const pick = chipEl(r, 60, 410, 840, 50, 'we take option 2  ·  run 2 adds no_test_mode', 'td pass', 18); tone(pick, 'ok');
+    // page 5: the only_w0 counterexample
+    const wt2 = rvG(r); T(wt2, 60, 150, 'counterexample · only_w0 (run 1)', 'tmuted', 12.5);
+    const w2 = l4Wave(r, 210, 170, 130, L4_TR.r1_only_w0);
+    const m2a = w2.mark(1, 'accent'), m2b = w2.mark(2, 'fail');
+    const ann2 = rvG(r);
+    T(ann2, 640, 210, 'same story:', 'td', 16);
+    T(ann2, 640, 240, 'cycle 1: test_mode = 1', 'tb acc', 15);
+    T(ann2, 640, 266, 'cycle 2: the port opens,', 'tb fail', 15); T(ann2, 640, 288, 'no key word at all', 'tb fail', 15);
+    const fam = chipEl(r, 60, 380, 840, 54, 'one environment fix removes a whole family of false failures', 'td acc', 19); tone(fam, 'acc');
+    steps(Array.from({ length: 12 }, (_, k) => [[k]]), f => {
+      vis(rb.g, f <= 3); vis(expl, f === 1); vis(leg, f === 2); vis(sum, f === 3);
+      showEl(hAs, f === 2); showEl(hC, f === 3); showEl(hA, f === 3);
+      vis(inst.g, f === 4 || f === 5); vis(rule.g, f === 4 || f === 5); vis(why, f === 5);
+      vis(cl.g, f >= 6 && f <= 8); tone(cl, f === 6 ? 'ok' : ''); vis(cu.g, f >= 7 && f <= 8); tone(cu, f >= 7 ? 'bad' : '');
+      vis(spec, f === 7); vis(wt1, f === 8); vis(w1.g, f === 8); showEl(m1a, f === 8); showEl(m1b, f === 8); vis(ann1, f === 8);
+      vis(o1.g, f === 9 || f === 10); vis(o2.g, f === 9 || f === 10); vis(choice, f === 10); vis(pick.g, f === 10);
+      vis(wt2, f === 11); vis(w2.g, f === 11); showEl(m2a, f === 11); showEl(m2b, f === 11); vis(ann2, f === 11); vis(fam.g, f === 11);
+    });
+  }
+},
+{
+  title: 'Run 2: the cover finds the key',
+  say: [
+    `We added the assumption no test mode. Now an important habit: after every change, re-run everything, not only the property you were looking at. A new assumption can change the result of any property. Here is the real second run.`,
+    `The result: both assumptions are in use, and all five covers are still hit, so the new assumption did not block normal activity. Right key unlocks is still refuted. Only w zero is now proved up to bound ten. Only w one and only w two are still refuted.`,
+    `Covers first, again. The cover unlocked c is now first reached at cycle four: three key words, then one more cycle. That is exactly the timing of the spec, so the environment now looks sensible.`,
+    `Now we can look at the assertion failures. We open the counterexample for right key unlocks. It is a run of five cycles that breaks the assertion.`,
+    `In cycle one the command is key, and the word is C A F E. In cycle two, zero zero four two. In cycle three, F zero zero D. That is exactly the key from the spec. But in cycle four, unlocked is still zero. The right key does not open the port!`,
+    `A side note about cycle zero, where unlocked shows one. Formal starts every flop at any value it likes. Cycle zero is the reset cycle, the reset clears the flop, and from cycle one on, unlocked is zero. So ignore the values in the reset cycle.`,
+    `So which key does the RTL really want? We don't have to read the RTL, and we don't have to guess. We already have a cover that reached unlocked. Its trace shows a key that really opens the port.`,
+    `Here is that cover trace. C A F E in cycle one, then zero zero two four, then zero zero zero D. And in cycle four, unlocked is one.`,
+    `Compare the second word with the spec. The spec says zero zero four two. The RTL accepts zero zero two four. The two digits are swapped: a typo in the RTL constant K one. We fix the RTL.`,
+    `That one typo explains two failures. Right key unlocks failed because the spec key is refused. And only w one failed because the port opened with a second word that is not zero zero four two.`,
+    `Now look at the third word in the cover trace: zero zero zero D, not F zero zero D. The spec says F zero zero D. Keep this clue in mind: it looks as if the third word is not fully checked. The next run will tell us.`,
+    `Notice what just happened. We described only the destination: unlocked is one. The tool found the inputs that get there. A simulation testbench would have had to guess the key, with sixty five thousand five hundred and thirty six possible values for every word.`
+  ],
+  draw(r) {
+    on(0, head(r, 'DEBUG', 'Run 2: the cover finds the key', 34));
+    const RB = 116;
+    const rb = runBox(r, 60, RB, 840, L4_CMD + ' ' + L4_RUN.r2.opts, L4_RUN.r2.rows);
+    const rowHl = (box, y0, i, j, col) => {
+      const m = R(box.g, 66, y0 + 46 + 25 * (i + 1) - 18, 828, 25 * (j - i + 1), 'hlbox', 5);
+      m.setAttribute('style', 'fill: none; stroke: var(--' + col + '); stroke-width: 2'); m.style.display = 'none'; return m;
+    };
+    const hCov = rowHl(rb, RB, 1, 1, 'pass'), hRK = rowHl(rb, RB, 2, 2, 'fail'), hW0 = rowHl(rb, RB, 3, 3, 'pass'), hW12 = rowHl(rb, RB, 4, 5, 'fail');
+    const habit = chipEl(r, 60, 346, 840, 52, 'after every change, re-run EVERYTHING: a new assumption can change any result', 'td acc', 17); tone(habit, 'acc');
+    const res = rvG(r);
+    T(res, 60, 366, 'covers still hit  →  no_test_mode did not block normal activity', 'tb pass', 17);
+    T(res, 60, 398, 'right_key_unlocks, only_w1, only_w2: still REFUTED   ·   only_w0: PROVED up to bound 10', 'tb', 16);
+    const tim = chipEl(r, 60, 352, 840, 52, 'unlocked_c: first reached at cycle 4  =  3 key words + 1 cycle  ✓  the spec timing', 'td pass', 17); tone(tim, 'ok');
+    // counterexample for right_key_unlocks
+    const wtA = rvG(r); T(wtA, 60, 140, 'counterexample · right_key_unlocks (run 2)   ·   cycle 0 = reset', 'tmuted', 12.5);
+    const wA = l4Wave(r, 200, 170, 120, L4_TR.r2_right_key);
+    const mA13 = wA.mark(1, 'accent', 3), mA4 = wA.mark(4, 'fail'), mA0 = wA.mark(0, 'muted');
+    const annA0 = rvG(r); T(annA0, 60, 390, 'a run of 5 cycles that breaks right_key_unlocks', 'tb', 17);
+    const annA1 = rvG(r);
+    T(annA1, 60, 390, 'cycles 1–3:  CAFE · 0042 · F00D  =  exactly the spec key', 'tb acc', 17);
+    T(annA1, 60, 424, 'cycle 4:  unlocked = 0  →  the right key does NOT open the port', 'td fail', 18);
+    const annA2 = rvG(r);
+    T(annA2, 60, 390, 'cycle 0: unlocked = 1?  Formal starts every flop at ANY value.', 'tb', 17);
+    T(annA2, 60, 424, 'the reset in cycle 0 clears it: from cycle 1 on, unlocked = 0', 'tb', 17);
+    T(annA2, 60, 458, '→ ignore the values in the reset cycle', 'tmuted', 16);
+    // the cover trace that opens the port
+    const wtB = rvG(r); T(wtB, 60, 140, 'cover trace · unlocked_c (run 2)   ·   a key that really opens the port', 'tmuted', 12.5);
+    const wB = l4Wave(r, 200, 170, 120, L4_TR.r2_unlocked_c);
+    const mB13 = wB.mark(1, 'accent', 3), mB4 = wB.mark(4, 'pass'), mB2 = wB.mark(2, 'fail'), mB3 = wB.mark(3, 'accent');
+    const annB0 = rvG(r); T(annB0, 60, 390, 'which key does the RTL want?  no reading, no guessing:', 'tb', 17); T(annB0, 60, 422, 'the cover unlocked_c already reached unlocked = 1', 'tb acc', 17);
+    const annB1 = rvG(r); T(annB1, 60, 390, 'CAFE · 0024 · 000D   →   unlocked = 1 at cycle 4', 'td', 19);
+    const fix = l4Code(r, 60, 368, 840, 'unlock.sv · the RTL constant for the second word', [
+      "localparam logic [15:0] K1 = 16'h0024;   // the RTL: digits swapped",
+      "localparam logic [15:0] K1 = 16'h0042;   // the spec: the fix"], { hl: { 0: 'fail', 1: 'pass' } });
+    const two = chipEl(r, 60, 456, 840, 44, 'one typo explains two failures: right_key_unlocks AND only_w1', 'td acc', 17); tone(two, 'acc');
+    const clue = chipEl(r, 60, 380, 840, 54, 'clue: the third word is 000D, not F00D. Is the third word fully checked?', 'td acc', 18); tone(clue, 'acc');
+    const dest = chipEl(r, 60, 372, 840, 50, 'destination: “unlocked = 1”  →  the tool found the inputs', 'td pass', 18); tone(dest, 'ok');
+    const jour = chipEl(r, 60, 436, 840, 50, 'journey: a testbench would have to guess 65,536 values per word', 'td', 18);
+    steps(Array.from({ length: 12 }, (_, k) => [[k]]), f => {
+      vis(rb.g, f <= 2); vis(habit.g, f === 0); vis(res, f === 1); vis(tim.g, f === 2);
+      showEl(hCov, f === 1 || f === 2); showEl(hRK, f === 1); showEl(hW0, f === 1); showEl(hW12, f === 1);
+      const pA = f >= 3 && f <= 5, pB = f >= 6;
+      vis(wtA, pA); vis(wA.g, pA); vis(annA0, f === 3); vis(annA1, f === 4); vis(annA2, f === 5);
+      showEl(mA13, f === 4); showEl(mA4, f === 4); showEl(mA0, f === 5);
+      vis(wtB, pB); vis(wB.g, pB); vis(annB0, f === 6); vis(annB1, f === 7);
+      showEl(mB13, f === 7); showEl(mB4, f === 7); showEl(mB2, f === 8 || f === 9); showEl(mB3, f === 10);
+      vis(fix.g, f === 8 || f === 9); vis(two.g, f === 9); vis(clue.g, f === 10); vis(dest.g, f === 11); vis(jour.g, f === 11);
+    });
+  }
+},
+{
+  title: 'Runs 3 and 4: only the right key',
+  say: [
+    `With the typo fixed, we run a third time. Now right key unlocks is proved up to bound ten, and so are only w zero and only w one. Only one assertion is still refuted: only w two, the check on the third word.`,
+    `Remember what proved up to bound ten means. In every possible run of the first ten cycles after reset, with every possible value on every input in every cycle, the tool found no failure. These are not samples: all sixty five thousand five hundred and thirty six key values, in every cycle, were covered at once.`,
+    `Now we open the counterexample for only w two. In cycle one the word is C A F E, in cycle two zero zero four two, and in cycle three, zero two zero D. And in cycle four, the port opens.`,
+    `But zero two zero D is not F zero zero D. Compare the two words byte by byte. The low byte, zero D, is the same. The high byte is different: zero two against F zero. So the RTL compares only the low eight bits of the third word. This is the same clue we saw in run two, with zero zero zero D.`,
+    `In the RTL, the check for the third word looks only at bits seven down to zero. The fix is to compare all sixteen bits of the word.`,
+    `How would random simulation find this bug? The test would have to send C A F E, a chance of one in sixty five thousand five hundred and thirty six. Then zero zero four two, again one in sixty five thousand five hundred and thirty six. Then any word that ends in zero D, one in two hundred and fifty six. Together, that is one chance in two to the power forty, about one in a trillion.`,
+    `A fast simulator running a million cycles every second would need about two weeks, on average, just to stumble on one such key. And after the fix, simulation still could not tell you that no other wrong key opens the port. Formal checked every key in one run.`,
+    `We fix the compare, and run a fourth time. Now every assertion is proved up to bound ten, and all five covers are still hit. A clean run.`,
+    `Let's look at a cover trace one last time. The cover unlocked c now reaches unlocked with C A F E, zero zero four two and F zero zero D: exactly the key from the spec. The cover confirms that the design does what the spec says.`,
+    `But proved up to bound ten says nothing about cycle eleven or later. To prove a property for all time, we need induction, which we met in lesson two. So we run the tool once more, with k induction.`,
+    `Only w zero, only w one and only w two now say just PROVED, with no bound. That is a full proof: true in every cycle, forever. Right key unlocks says unsupported: this free tool's induction engine cannot handle that form of sequence, so this one stays a bounded proof.`,
+    `A bounded proof is still strong evidence here. The design only remembers the last two words, so any failure would need just a handful of cycles after reset, well inside ten. A later lesson shows how to judge whether a bound is enough.`,
+    `Finally, finished is not forever. Keep these runs in your regression, the set of checks that runs again and again. The RTL changes, shared libraries change, and a proof is only about the exact version of the files it was run on.`
+  ],
+  draw(r) {
+    on(0, head(r, 'DEBUG', 'Runs 3 and 4: only the right key', 34));
+    const RB = 116;
+    const rowHl = (box, y0, i, j, col) => {
+      const m = R(box.g, 66, y0 + 46 + 25 * (i + 1) - 18, 828, 25 * (j - i + 1), 'hlbox', 5);
+      m.setAttribute('style', 'fill: none; stroke: var(--' + col + '); stroke-width: 2'); m.style.display = 'none'; return m;
+    };
+    // run 3
+    const r3 = runBox(r, 60, RB, 840, L4_CMD + ' ' + L4_RUN.r3.opts, L4_RUN.r3.rows);
+    const h3p = rowHl(r3, RB, 2, 4, 'pass'), h3f = rowHl(r3, RB, 5, 5, 'fail');
+    const b10 = rvG(r);
+    T(b10, 60, 362, 'PROVED up to bound 10  =', 'td', 18);
+    T(b10, 60, 394, 'every possible run of the first 10 cycles after reset, every input value in every cycle: no failure', 'tb', 15.5);
+    T(b10, 60, 426, 'not samples: all 65,536 values of key in every cycle, checked at once', 'tb acc', 16);
+    // run 3 counterexample
+    const wtC = rvG(r); T(wtC, 60, 132, 'counterexample · only_w2 (run 3)   ·   cycle 0 = reset', 'tmuted', 12.5);
+    const wC = l4Wave(r, 200, 160, 120, L4_TR.r3_only_w2);
+    const mC13 = wC.mark(1, 'accent', 3), mC4 = wC.mark(4, 'fail'), mC3 = wC.mark(3, 'fail');
+    const annC = rvG(r); T(annC, 60, 384, 'CAFE · 0042 · 020D   →   the port opens at cycle 4', 'td', 19);
+    const cmp = rvG(r);
+    T(cmp, 60, 370, '0x020D  vs  0xF00D :   high byte  02 ≠ F0   ·   low byte  0D = 0D', 'tm', 17, { style: 'white-space:pre' });
+    T(cmp, 60, 402, 'the RTL compares only the low 8 bits   ·   the same clue as 000D in run 2', 'tb fail', 16);
+    const code = l4Code(r, 60, 424, 840, 'unlock.sv · the check on the third word', [
+      'assign third_ok = key[7:0] == K2[7:0];   // the bug: only the low byte',
+      'assign third_ok = key == K2;             // the fix: all 16 bits'], { hl: { 0: 'fail', 1: 'pass' } });
+    // odds for random simulation
+    const odds = rvG(r);
+    [['CAFE', '1 in 65,536'], ['then 0042', '1 in 65,536'], ['then any …0D', '1 in 256']].forEach(([a, b], i) => {
+      const x = 60 + i * 290; R(odds, x, 136, 260, 80, 'chip', 10);
+      T(odds, x + 130, 168, a, 'tm', 17, { 'text-anchor': 'middle' }); T(odds, x + 130, 198, b, 'tb acc', 16, { 'text-anchor': 'middle' });
+      if (i) T(odds, x - 15, 182, '×', 'td', 22, { 'text-anchor': 'middle' });
+    });
+    const tot = chipEl(r, 60, 236, 840, 54, '= 1 chance in 2^40  ≈  1 in a trillion attempts', 'td', 21); tone(tot, 'acc');
+    const sim = rvG(r);
+    T(sim, 80, 340, '• a simulator at 1,000,000 cycles per second: about 2 weeks on average to hit one', 'tb', 17);
+    T(sim, 80, 374, '• after the fix, simulation still cannot say: “no other wrong key opens the port”', 'tb', 17);
+    T(sim, 80, 408, '• formal: every key checked in one run', 'tb pass', 17);
+    // run 4
+    const r4 = runBox(r, 60, RB, 840, L4_CMD + ' ' + L4_RUN.r4.opts, L4_RUN.r4.rows);
+    const h4 = rowHl(r4, RB, 1, 5, 'pass');
+    const clean = chipEl(r, 60, 350, 840, 52, 'a clean run: every assertion PROVED up to bound 10, every cover hit', 'td pass', 18); tone(clean, 'ok');
+    const wtD = rvG(r); T(wtD, 60, 132, 'cover trace · unlocked_c (run 4)', 'tmuted', 12.5);
+    const wD = l4Wave(r, 200, 160, 120, L4_TR.r4_unlocked_c);
+    const mD13 = wD.mark(1, 'pass', 3), mD4 = wD.mark(4, 'pass');
+    const annD = rvG(r); T(annD, 60, 384, 'CAFE · 0042 · F00D  =  exactly the spec key  ✓', 'td pass', 19); T(annD, 60, 418, 'the cover confirms the design does what the spec says', 'tb', 16);
+    // full proof
+    const rf = runBox(r, 60, RB, 840, L4_CMD + ' ' + L4_RUN.full.opts, L4_RUN.full.rows);
+    const hfp = rowHl(rf, RB, 1, 3, 'pass'), hfu = rowHl(rf, RB, 0, 0, 'accent');
+    const ind = rvG(r);
+    T(ind, 60, 312, '“up to bound 10” says nothing about cycle 11 and later', 'tb', 17);
+    T(ind, 60, 344, 'a proof for ALL time needs induction (lesson 2)  →  --k-induction', 'tb acc', 17);
+    const full = rvG(r);
+    T(full, 60, 312, 'only_w0, only_w1, only_w2:  PROVED  =  a full proof, true in every cycle, forever', 'tb pass', 16.5);
+    T(full, 60, 344, 'right_key_unlocks:  this free tool’s induction cannot take that sequence form', 'tb', 16.5);
+    T(full, 60, 372, '→ it stays a bounded proof (PROVED up to bound 10)', 'tmuted', 16);
+    const ev = rvG(r);
+    T(ev, 60, 410, 'still strong evidence: the design remembers only the last two words,', 'tb', 16.5);
+    T(ev, 60, 438, 'so any failure needs just a handful of cycles after reset, well inside 10', 'tb', 16.5);
+    T(ev, 60, 470, 'judging whether a bound is enough: a later lesson', 'tmuted', 15);
+    // regression
+    const reg = chipEl(r, 60, 180, 840, 60, 'finished is not forever: keep these runs in the regression', 'td acc', 21); tone(reg, 'acc');
+    const regw = rvG(r);
+    ['the RTL changes', 'shared libraries change', 'a proof covers ONE version'].forEach((t, i) => chipText(regw, 60 + i * 290, 280, 260, 50, t, 'tb', 15.5));
+    steps(Array.from({ length: 13 }, (_, k) => [[k]]), f => {
+      vis(r3.g, f <= 1); showEl(h3p, f <= 1); showEl(h3f, f === 0); vis(b10, f === 1);
+      const pC = f >= 2 && f <= 4;
+      vis(wtC, pC); vis(wC.g, pC); showEl(mC13, f === 2); showEl(mC4, f === 2); showEl(mC3, f === 3 || f === 4);
+      vis(annC, f === 2); vis(cmp, f === 3 || f === 4); vis(code.g, f === 4);
+      vis(odds, f === 5 || f === 6); vis(tot.g, f === 5 || f === 6); vis(sim, f === 6);
+      vis(r4.g, f === 7); showEl(h4, f === 7); vis(clean.g, f === 7);
+      vis(wtD, f === 8); vis(wD.g, f === 8); showEl(mD13, f === 8); showEl(mD4, f === 8); vis(annD, f === 8);
+      vis(rf.g, f >= 9 && f <= 11); showEl(hfp, f === 10 || f === 11); showEl(hfu, f === 10);
+      vis(ind, f === 9); vis(full, f === 10 || f === 11); vis(ev, f === 11);
+      vis(reg.g, f === 12); vis(regw, f === 12);
+    });
+  }
+}
+,
+{
+  title: 'FPV vs simulation: what gets checked',
+  say: [
+    `You have now seen a real FPV run from start to finish. So let's compare FPV with simulation, the method most engineers already know. The differences are bigger than they first look, and interviewers love to ask about them.`,
+    `Start with the three kinds of SVA statements: assert, assume and cover. Each one means something different in simulation and in FPV.`,
+    `An assertion. In simulation, the tool reports a failure only if the values used in your tests happened to break it. In FPV, the tool reports a failure if any legal values at all could break it.`,
+    `An assumption. In simulation, it is checked, to catch a testbench that sends illegal values. In FPV, it is not checked at all. Instead, it limits the values the tool is allowed to choose.`,
+    `A cover. In simulation, you get a count: how many times your tests hit it. In FPV, you get an answer for all possible inputs: either a trace that reaches it, or a proof that nothing can ever reach it.`,
+    `The next difference is how you reach a behavior you want to see. In simulation, you describe the journey: a testbench drives the inputs cycle by cycle, and you must work out the right values yourself.`,
+    `In FPV, you describe the destination. You write the target as a cover, and the tool finds a path from reset to it, if one exists. That is exactly how the cover unlocked c found the key, C A F E, zero zero two four, zero zero zero D, without us working anything out.`,
+    `The third difference is which values get checked. A simulation run checks specific values: the ones your testbench happened to drive. When a test passes, you still have to ask: what about all the values we did not try?`,
+    `FPV checks every value that the constraints allow, all at once. When only w zero was proved, it held for every possible sequence of sixteen bit words, not just for a sample of them.`,
+    `This strength has a flip side. If you give too few constraints, the tool also tries impossible inputs, like the reserved command code one one, and reports failures that can never happen in the real system. These are called false failures.`,
+    `So a big part of real FPV work is finding the right constraints: enough to remove the impossible cases, but not so many that real behavior is removed too.`
+  ],
+  draw(r) {
+    on(0, head(r, 'FPV vs SIMULATION', 'What gets checked', 34));
+    // page 0: the two worlds
+    const intro = rvG(r);
+    R(intro, 60, 150, 410, 120, 'chip', 12); T(intro, 265, 198, 'Simulation', 'td', 26, { 'text-anchor': 'middle' }); T(intro, 265, 234, 'runs the tests you drive', 'tb', 17, { 'text-anchor': 'middle' });
+    R(intro, 490, 150, 410, 120, 'chip', 12); T(intro, 695, 198, 'FPV', 'td acc', 26, { 'text-anchor': 'middle' }); T(intro, 695, 234, 'analyzes every legal run at once', 'tb', 17, { 'text-anchor': 'middle' });
+    T(intro, 480, 330, 'same RTL, same SVA  →  two very different questions', 'tb', 19, { 'text-anchor': 'middle' });
+    // page 1: the three statement kinds
+    const th = rvG(r); T(th, 80, 152, 'statement', 'tmuted', 14); T(th, 250, 152, 'in simulation', 'td', 17); T(th, 590, 152, 'in FPV', 'td acc', 17);
+    const ROWS = [
+      ['assert', ['fails only if the values in YOUR', 'tests happened to break it'], ['fails if ANY legal values', 'could break it']],
+      ['assume', ['checked: catches a testbench', 'that sends illegal values'], ['NOT checked: it limits the', 'values the tool may choose']],
+      ['cover', ['a count: how many times', 'the tests hit it'], ['for ALL inputs: a trace that', 'reaches it, or a proof none can']]];
+    const rows = ROWS.map(([k, s, fp], i) => {
+      const g = rvG(r), y = 170 + i * 96, rect = R(g, 60, y, 840, 84, 'chip', 10);
+      T(g, 80, y + 50, k, 'td', 22); L(g, 570, y + 12, 570, y + 72, 'edge');
+      lines(g, 250, y + 34, s, 'tb', 16, 24); lines(g, 590, y + 34, fp, 'tb', 16, 24);
+      return { g, rect };
+    });
+    // page 2: journey vs destination
+    const jL = rvG(r); R(jL, 60, 130, 410, 290, 'box', 12); T(jL, 80, 164, 'Simulation: describe the JOURNEY', 'td', 18);
+    ['cycle 1:  cmd = 01, key = ????', 'cycle 2:  cmd = 01, key = ????', 'cycle 3:  cmd = 01, key = ????'].forEach((t, i) => chipText(jL, 80 + i * 20, 190 + i * 58, 330, 42, t, 'tm', 14));
+    T(jL, 265, 400, 'you must work out every input yourself', 'tmuted', 15, { 'text-anchor': 'middle' });
+    const jR = rvG(r); R(jR, 490, 130, 410, 290, 'box', 12); T(jR, 510, 164, 'FPV: describe the DESTINATION', 'td acc', 18);
+    chipText(jR, 510, 190, 370, 42, 'unlocked_c: cover property (… unlocked);', 'tm', 13.5);
+    arrow(jR, 695, 238, 695, 294, 0, 4);
+    T(jR, 695, 400, 'the tool found the inputs (real run 2)', 'tmuted', 15, { 'text-anchor': 'middle' });
+    const jW = l4Wave(r, 610, 330, 80, [['key', ['CAFE', '0024', '000D']]], { rh: 34, first: 1 });
+    // page 3: which values
+    const vL = rvG(r); R(vL, 60, 130, 410, 232, 'box', 12); T(vL, 80, 162, 'Simulation: specific values', 'td', 18);
+    R(vL, 90, 178, 350, 142, 'chip', 8);
+    [[120, 200], [180, 262], [240, 214], [300, 292], [350, 230], [410, 270], [150, 302], [270, 250], [390, 204], [210, 296], [330, 192], [424, 308]]
+      .forEach(([cx, cy]) => el('circle', { cx, cy, r: 5, style: 'fill: var(--accent)' }, vL));
+    T(vL, 265, 346, '…and all the values we did not try?', 'tmuted', 14.5, { 'text-anchor': 'middle' });
+    const vR = rvG(r); R(vR, 490, 130, 410, 232, 'box', 12); T(vR, 510, 162, 'FPV: every value the constraints allow', 'td acc', 17);
+    R(vR, 520, 178, 350, 142, 'chip', 8).setAttribute('style', 'fill: var(--accent-wash); stroke: var(--accent); stroke-width: 1.5');
+    R(vR, 790, 178, 80, 142, 'chip', 0).setAttribute('style', 'fill: var(--panel); stroke: var(--muted); stroke-dasharray: 4 4');
+    T(vR, 830, 244, 'cut', 'tm', 13, { 'text-anchor': 'middle' }); T(vR, 830, 262, 'away', 'tm', 13, { 'text-anchor': 'middle' });
+    T(vR, 655, 256, 'all checked at once', 'tb acc', 17, { 'text-anchor': 'middle' });
+    T(vR, 695, 346, 'cut away = ruled out by assumptions', 'tmuted', 14.5, { 'text-anchor': 'middle' });
+    const pw = chipEl(r, 60, 380, 840, 46, 'only_w0 PROVED  →  true for EVERY sequence of 16-bit words, not a sample', 'tm', 15);
+    const ff = chipEl(r, 60, 380, 840, 46, 'too few constraints → impossible inputs (cmd = 11) → FALSE failures', 'td', 16);
+    const bal = chipEl(r, 60, 440, 840, 46, 'the goal: remove the impossible cases … but never real behavior', 'td acc', 16);
+    tone(pw, 'ok'); tone(ff, 'bad'); tone(bal, 'acc');
+    steps(Array.from({ length: 11 }, (_, k) => [[k]]), f => {
+      const p1 = f >= 1 && f <= 4, p2 = f === 5 || f === 6, p3 = f >= 7;
+      vis(intro, f === 0); vis(th, p1);
+      rows.forEach((c, i) => { vis(c.g, p1); tone(c, f === i + 2 ? 'acc' : ''); });
+      vis(jL, p2); jL.style.opacity = f === 6 ? '.4' : ''; vis(jR, f === 6); vis(jW.g, f === 6);
+      vis(vL, p3); vis(vR, f >= 8); vis(pw.g, f === 8); vis(ff.g, f >= 9); vis(bal.g, f >= 10);
+    });
+  }
+},
+{
+  title: 'FPV vs simulation: constraints',
+  say: [
+    `Let's look closer at constraints. A constraint is any rule that limits the inputs the design can see. There are four common reasons to add one.`,
+    `One: some values are impossible, because the hardware around the block can never produce them. Two: some values are never sent by the blocks around yours, like the reserved command code one one in our demo.`,
+    `Three: some values are forbidden by the documentation, and users are told never to send them. Four: some behavior is simply not today's focus, like the test mode pin, which we switched off with the assumption no test mode.`,
+    `Simulation constrains actively. The testbench itself chooses and drives only legal values. Even constrained random simulation, where the tool picks random values inside your rules, still drives one specific value in each cycle.`,
+    `FPV constrains passively. Nothing is driven. You write assumptions that cut the illegal cases away, and the tool checks everything that is left, all at once. When the run passes, every legal value has been checked, not a sample.`,
+    `Now a harder case: a constraint on an internal signal instead of an input. Inside unlock, the register w zero holds the previous key word. Suppose we know, from the system around us, that this stored word is never F F F F. We could write: assume property, d u t dot w zero, not equal to F F F F.`,
+    `In simulation, the closest thing is forcing the signal: the simulator overwrites w zero with a value of your choice. Only the logic downstream of w zero, here the compare logic and the unlocked flop, sees the forced value.`,
+    `But the logic upstream never heard about the force. The key input in the waveform no longer matches what w zero holds, so part of the waveform is garbage that you must learn to ignore.`,
+    `In FPV, the assumption limits the whole space of possible runs. It back propagates: the tool only chooses key values that keep w zero legal, so one cycle earlier, the key is never F F F F. It also forward propagates to everything that w zero drives. Every value in the waveform stays consistent.`,
+    `This is a handy trick when input assumptions are hard to write: put the assumption on a decoded internal signal, and let the tool work backwards for you.`,
+    `But it has a cost. If the logic that loads w zero had a bug, and wrongly stored F F F F, this assumption would hide that bug, because the tool would never look at those cases. So only do this when the logic that drives the signal is mature, or is checked somewhere else.`
+  ],
+  draw(r) {
+    on(0, head(r, 'FPV vs SIMULATION', 'Constraints: active vs passive', 34));
+    // page 1: four reasons
+    const def = chipEl(r, 60, 128, 840, 52, 'constraint = a rule that limits the inputs the design can see', 'td', 18);
+    const REASONS = [['1 · impossible', 'the hardware around it can never produce it'], ['2 · never sent', "the blocks around us never send it: cmd = 2'b11"],
+      ['3 · forbidden', 'the documentation tells users never to send it'], ['4 · not today’s focus', 'switched off for this run: no_test_mode']];
+    const rc = REASONS.map(([a, b], i) => {
+      const g = rvG(r), x = 60 + (i % 2) * 430, y = 204 + Math.floor(i / 2) * 110, rect = R(g, x, y, 410, 92, 'chip', 10);
+      T(g, x + 20, y + 38, a, 'td', 20); T(g, x + 20, y + 68, b, 'tb', 15); return { g, rect };
+    });
+    // page 2: active vs passive
+    const aL = rvG(r); R(aL, 60, 130, 410, 300, 'box', 12); T(aL, 80, 164, 'Simulation · ACTIVE', 'td', 20);
+    chipText(aL, 90, 196, 150, 60, 'testbench', 'td', 17); arrow(aL, 240, 226, 320, 226, 0, 4); chipText(aL, 320, 196, 120, 60, 'unlock', 'tm', 17);
+    lines(aL, 90, 300, ['drives ONE legal value per cycle', 'constrained random: random, but inside', 'your rules, still one value at a time'], 'tb', 15, 26);
+    const aR = rvG(r); R(aR, 490, 130, 410, 300, 'box', 12); T(aR, 510, 164, 'FPV · PASSIVE', 'td acc', 20);
+    R(aR, 520, 190, 350, 130, 'chip', 8).setAttribute('style', 'fill: var(--accent-wash); stroke: var(--accent); stroke-width: 1.5');
+    el('path', { d: 'M760 190 L870 190 L870 320 L815 320 Z', style: 'fill: var(--panel); stroke: var(--fail); stroke-dasharray: 5 4' }, aR);
+    T(aR, 838, 250, 'cut by', 'tm fail', 12.5, { 'text-anchor': 'middle' }); T(aR, 838, 268, 'assume', 'tm fail', 12.5, { 'text-anchor': 'middle' });
+    T(aR, 640, 262, 'everything left: checked', 'tb acc', 15.5, { 'text-anchor': 'middle' });
+    lines(aR, 520, 356, ['nothing is driven: assumptions cut the', 'illegal cases away, the rest is all checked'], 'tb', 15, 26);
+    // page 3: a constraint on an internal node
+    const asm = l4Code(r, 60, 124, 840, 'an assumption on an INTERNAL signal (example)', ["internal_ok: assume property (@(posedge clk) dut.w0 != 16'hFFFF);"], { size: 14 });
+    const dg = rvG(r);
+    const blk = (x, w, t, s, cls) => { R(dg, x, 226, w, 64, cls || 'chip', 8); T(dg, x + w / 2, 254, t, 'td', 17, { 'text-anchor': 'middle' }); T(dg, x + w / 2, 277, s, 'tmuted', 12.5, { 'text-anchor': 'middle' }); };
+    blk(60, 130, 'key', 'input'); blk(270, 150, 'w0', 'register: last word', 'flop'); blk(500, 170, 'compare', 'with K0, K1, K2'); blk(750, 150, 'unlocked', 'flop');
+    arrow(dg, 190, 258, 270, 258, 0, 4); arrow(dg, 420, 258, 500, 258, 0, 4); arrow(dg, 670, 258, 750, 258, 0, 4);
+    const fz = rvG(r); T(fz, 345, 214, 'simulation: force w0 = 1234', 'tm fail', 13.5, { 'text-anchor': 'middle' });
+    R(fz, 500, 298, 400, 6, 'chip', 3).setAttribute('style', 'fill: var(--accent); stroke: none');
+    T(fz, 700, 324, 'downstream sees the forced value', 'tb', 14, { 'text-anchor': 'middle' });
+    const gb = rvG(r); T(gb, 125, 316, 'key ≠ w0 ?!', 'tm fail', 14, { 'text-anchor': 'middle' });
+    lines(gb, 60, 380, ['upstream logic never heard of the force: the key in the waveform', 'no longer matches w0  →  that part of the waveform is garbage'], 'tb', 16, 26);
+    const bp = rvG(r);
+    arrow(bp, 270, 310, 190, 310, 0, 4, 'edge', 'stroke: var(--pass); stroke-width: 3');
+    T(bp, 230, 332, 'back-propagates', 'tm pass', 13, { 'text-anchor': 'middle' });
+    arrow(bp, 420, 310, 500, 310, 0, 4, 'edge', 'stroke: var(--pass); stroke-width: 3'); arrow(bp, 670, 310, 750, 310, 0, 4, 'edge', 'stroke: var(--pass); stroke-width: 3');
+    T(bp, 585, 332, 'forward-propagates', 'tm pass', 13, { 'text-anchor': 'middle' });
+    lines(bp, 60, 378, ['FPV: the tool only picks key values that keep w0 legal:', 'one cycle earlier, key is never FFFF  →  every value stays consistent'], 'tb', 16, 26);
+    const tip = chipEl(r, 60, 444, 840, 46, 'tip: hard-to-write input assumption? put it on a decoded internal signal', 'td acc', 16);
+    const risk = chipEl(r, 60, 444, 840, 46, 'risk: a bug that wrongly loads FFFF into w0 is now HIDDEN', 'td', 16);
+    tone(tip, 'acc'); tone(risk, 'bad');
+    steps(Array.from({ length: 11 }, (_, k) => [[k]]), f => {
+      const p1 = f <= 2, p2 = f === 3 || f === 4, p3 = f >= 5;
+      vis(def.g, p1);
+      rc.forEach((c, i) => { const at = i < 2 ? 1 : 2; vis(c.g, p1 && f >= at); tone(c, f === at ? 'acc' : ''); });
+      vis(aL, p2); aL.style.opacity = f === 4 ? '.4' : ''; vis(aR, f === 4);
+      vis(asm.g, p3); vis(dg, p3); vis(fz, f === 6 || f === 7); vis(gb, f === 7); vis(bp, f >= 8);
+      vis(tip.g, f === 9); vis(risk.g, f === 10);
+    });
+  }
+},
+{
+  title: 'FPV vs simulation: debug, trace length, size',
+  say: [
+    `Three more differences show up the moment you start debugging. The first one is what a failing waveform really means.`,
+    `A simulation failure is one particular run. If you decide the test did something illegal, you fix the testbench and launch new random runs, hoping to hit the next interesting case. You never know for sure whether the illegal case is really gone.`,
+    `An FPV waveform looks the same, but it is one example from a whole family of possible failures. Add an assumption and run again, and the tool either returns a new example that obeys the new rule, or proves that no such example exists.`,
+    `That is exactly what happened between run one and run two. Once no test mode was added, the two cycle test mode trace for the cover unlocked c disappeared, and the tool came back with a new four cycle trace through a real key.`,
+    `The second difference is trace length. A simulation waveform is usually thousands of cycles long: a long reset, then lots of random activity, and the bug is buried somewhere in the middle.`,
+    `FPV traces are short, often only ten or twenty cycles. Ours were between two and six cycles after reset. This surprises new users, but it is a gift: every cycle in the trace matters.`,
+    `They are short because the tool searches for the shortest path. Remember bounded model checking from lesson two: it tries a bound of one cycle, then two, then three, and stops at the first bound where a failure exists. Tools also find the shortest reset that is needed, instead of a long, safe one.`,
+    `The third difference is model size. Simulation can run a whole chip, because its cost grows roughly in line with the size of the design.`,
+    `FPV analyzes every possible run, so it needs a smaller model: one unit, or a cluster of units. A rough guide is under about a hundred thousand flops. But size is not the only factor; a later lesson covers what makes a design friendly to formal.`,
+    `Larger designs are cut down. Parts that don't matter for the properties are replaced by black boxes, and the run focuses on the logic of interest. FPV works best on control logic and on logic that moves data around, and it needs synthesizable code.`,
+    `Here are all seven differences side by side. Simulation drives a journey on specific values; FPV checks a destination on all legal values. That one change affects how you constrain, how you debug, how long the traces are, and how big a model you can use.`
+  ],
+  draw(r) {
+    on(0, head(r, 'FPV vs SIMULATION', 'Debug, trace length, model size', 34));
+    const I = ['1 · debug: what a failing waveform means', '2 · trace length', '3 · model size'].map((t, i) => chipEl(r, 60, 160 + i * 74, 840, 56, t, 'td', 19));
+    tone(I[0], 'acc');
+    // page 1: one run vs a family
+    const dL = rvG(r); R(dL, 60, 130, 410, 250, 'box', 12); T(dL, 80, 164, 'Simulation failure', 'td', 19);
+    el('path', { d: 'M90 262 L130 262 L130 222 L190 222 L190 262 L230 262 L230 222 L330 222 L330 262 L440 262', style: 'fill: none; stroke: var(--accent); stroke-width: 2.5' }, dL);
+    T(dL, 265, 314, 'ONE particular run', 'td', 18, { 'text-anchor': 'middle' });
+    T(dL, 265, 344, 'fix the testbench, re-run random tests, hope', 'tmuted', 14, { 'text-anchor': 'middle' });
+    const dR = rvG(r); R(dR, 490, 130, 410, 250, 'box', 12); T(dR, 510, 164, 'FPV trace', 'td acc', 19);
+    [2, 1, 0].forEach(k => R(dR, 575 + k * 14, 186 + k * 12, 240, 80, 'chip', 8).setAttribute('style', k ? 'opacity: .55' : 'stroke: var(--accent); stroke-width: 2'));
+    el('path', { d: 'M590 246 L630 246 L630 206 L690 206 L690 246 L740 246 L740 206 L800 206', style: 'fill: none; stroke: var(--accent); stroke-width: 2.5' }, dR);
+    T(dR, 695, 314, 'one example of a whole FAMILY', 'td', 18, { 'text-anchor': 'middle' });
+    const loop = chipEl(r, 490, 394, 410, 46, 'add assume → re-run → new example, or proof of none', 'tb', 15);
+    tone(loop, 'acc');
+    // the real case: run 1 → run 2
+    const pick = (tr, names) => tr.filter(([n]) => names.includes(n));
+    const rt = rvG(r);
+    T(rt, 60, 145, 'run 1 · unlocked_c: reached through test mode, 2 cycles after reset', 'tb', 15);
+    T(rt, 60, 318, 'run 2 · after no_test_mode: a new trace, 4 cycles, through a real key', 'tb acc', 15);
+    T(rt, 520, 230, '✗ gone after no_test_mode', 'td fail', 16);
+    T(rt, 480, 486, 'the old example is gone: the tool found a new one that obeys the new assumption', 'tmuted', 14.5, { 'text-anchor': 'middle' });
+    const wa = l4Wave(r, 200, 178, 80, pick(L4_TR.r1_unlocked_c, ['test_mode', 'key', 'unlocked']), { rh: 30 });
+    const wb = l4Wave(r, 200, 350, 80, pick(L4_TR.r2_unlocked_c, ['test_mode', 'key', 'unlocked']), { rh: 30 });
+    // page 2: trace length
+    const lenS = rvG(r); T(lenS, 60, 150, 'Simulation trace', 'td', 18);
+    R(lenS, 60, 166, 840, 34, 'chip', 6);
+    R(lenS, 60, 166, 130, 34, 'chip', 6).setAttribute('style', 'fill: var(--line); stroke: var(--line)');
+    T(lenS, 125, 188, 'long reset', 'tm', 12.5, { 'text-anchor': 'middle' });
+    T(lenS, 450, 188, 'random activity … thousands of cycles …', 'tmuted', 13.5, { 'text-anchor': 'middle' });
+    R(lenS, 716, 160, 8, 46, 'chip', 2).setAttribute('style', 'fill: var(--fail); stroke: none');
+    T(lenS, 720, 226, 'bug buried at cycle 3,412', 'tm fail', 13, { 'text-anchor': 'middle' });
+    const lenF = rvG(r); T(lenF, 60, 270, 'FPV trace', 'td acc', 18);
+    R(lenF, 60, 286, 120, 34, 'chip', 6).setAttribute('style', 'fill: var(--accent-wash); stroke: var(--accent)');
+    T(lenF, 120, 308, 'cycles 0 … 6', 'tm', 12.5, { 'text-anchor': 'middle' });
+    T(lenF, 200, 308, 'ours: 2 to 6 cycles after reset · every cycle matters', 'tb', 15);
+    const lad = rvG(r); T(lad, 60, 372, 'why so short: the tool raises the bound one cycle at a time (lesson 2)', 'tb', 15);
+    T(lad, 60, 482, 'and it uses only as much reset as is needed', 'tmuted', 14.5);
+    const rungs = ['bound 1 · none', 'bound 2 · none', 'bound 3 · none', 'bound 4 · FAIL → stop'].map((t, i) => chipEl(r, 60 + i * 212, 392, 200, 46, t, 'tm', 13.5));
+    tone(rungs[3], 'bad');
+    // page 3: model size
+    const chip = rvG(r); R(chip, 60, 130, 520, 330, 'box', 14); T(chip, 80, 160, 'a whole chip', 'td', 17);
+    for (let rr = 0; rr < 3; rr++) for (let c = 0; c < 4; c++) { R(chip, 80 + c * 122, 176 + rr * 92, 110, 80, 'chip', 8); T(chip, 135 + c * 122, 222 + rr * 92, 'unit', 'tmuted', 13, { 'text-anchor': 'middle' }); }
+    lines(chip, 610, 180, ['simulation: the whole', 'chip; cost grows roughly', 'in line with the size'], 'tb', 16, 24);
+    const unit = rvG(r);
+    R(unit, 198, 264, 118, 88, 'hlbox', 10).setAttribute('style', 'fill: var(--accent-wash); stroke: var(--accent); stroke-width: 3');
+    T(unit, 257, 314, 'FPV here', 'td acc', 14, { 'text-anchor': 'middle' });
+    lines(unit, 610, 280, ['FPV: one unit or a cluster', 'rough guide: < ~100,000 flops', 'size is not the only factor'], 'tb acc', 16, 24);
+    const bb = rvG(r);
+    [[80, 268], [324, 268], [202, 176], [202, 360]].forEach(([x, y]) => {
+      R(bb, x, y, 110, 80, 'chip', 8).setAttribute('style', 'fill: var(--line); stroke: var(--muted); stroke-dasharray: 4 3');
+      T(bb, x + 55, y + 46, 'black box', 'tm', 12.5, { 'text-anchor': 'middle' });
+    });
+    lines(bb, 610, 386, ['cut down: black boxes', 'best: control logic, moving data', 'synthesizable code only'], 'tb', 16, 24);
+    // page 4: summary table
+    const tb = rvG(r);
+    T(tb, 76, 146, 'area', 'tmuted', 14); T(tb, 300, 146, 'simulation', 'td', 16); T(tb, 610, 146, 'FPV', 'td acc', 16);
+    [['models', 'any code, up to a whole chip', 'synthesizable; unit or cluster'], ['reaching a behavior', 'drive the journey', 'describe the destination'],
+     ['values checked', 'the specific values driven', 'every legal value at once'], ['constraining', 'active: drive legal values', 'passive: assume illegal away'],
+     ['internal constraint', 'force: downstream only', 'propagates back and forward'], ['debug', 'one particular run', 'one example of a family'],
+     ['trace length', 'thousands of cycles', 'tens of cycles']].forEach(([a, s, fp], i) => {
+      const y = 158 + i * 48; R(tb, 60, y, 840, 42, 'chip', 6);
+      T(tb, 76, y + 27, a, 'td', 15); T(tb, 300, y + 27, s, 'tb', 15); T(tb, 610, y + 27, fp, 'tb acc', 15);
+    });
+    steps(Array.from({ length: 11 }, (_, k) => [[k]]), f => {
+      I.forEach(c => vis(c.g, f === 0));
+      vis(dL, f === 1 || f === 2); dL.style.opacity = f === 2 ? '.4' : ''; vis(dR, f === 2); vis(loop.g, f === 2);
+      vis(rt, f === 3); vis(wa.g, f === 3); vis(wb.g, f === 3);
+      vis(lenS, f >= 4 && f <= 6); vis(lenF, f >= 5 && f <= 6); vis(lad, f === 6); rungs.forEach(c => vis(c.g, f === 6));
+      vis(chip, f >= 7 && f <= 9); vis(unit, f >= 8 && f <= 9); vis(bb, f === 9);
+      vis(tb, f === 10);
+    });
+  }
+},
+{
+  title: 'Where to use FPV: four ways',
+  say: [
+    `You now know how FPV works. The last question is where to use it. Teams use FPV in four main ways, and they differ in their goal and in how much effort they take.`,
+    `The first is design exercise FPV. A designer writes new RTL and, instead of waiting for a testbench, writes a few covers and the obvious assumptions, and lets the tool show how the design behaves. The covers act like an instant testbench: you describe a destination, and the tool makes up the inputs.`,
+    `Use design exercise when you are writing new RTL, when you want to check it before testbenches or neighbouring blocks exist, when only part of the design is finished, when you inherit old code with no documentation, or when you want to try formal on a block for the first time.`,
+    `The second is bug hunting FPV. The block is also verified with simulation, but it is complex, so you add assertions aimed at the corner cases that random tests can miss, like the loose third word compare in our demo.`,
+    `Use bug hunting when a design has many corner cases, when random simulation keeps finding new bugs in one area, when design exercise has already gone well, or when you add a new feature to a mature block.`,
+    `The third is sign off quality FPV. Here FPV is the main verification method for the block. You write properties for the whole specification, prove them, and check that your assumptions are realistic. It takes the most effort, but done well, it can replace unit level simulation for that block.`,
+    `Use sign off quality FPV when there is a detailed specification, or a set of tables, that fully defines the behavior; when the block uses standard interfaces that come with ready made property sets; or when a block is so risky that it must be bulletproof.`,
+    `The fourth is application specific FPV, usually called formal apps. An app solves one well known problem, with ready made properties and a ready made setup.`,
+    `Common apps check that an interface follows a standard protocol; prove that coverage holes from simulation are unreachable, so they can be excluded; reproduce a bug seen in real silicon and check its fix; check top level connectivity; and check control registers.`,
+    `A practical rule: before you build a general FPV environment, check whether an app already exists for your problem. It saves a lot of setup, and it usually checks things you would otherwise forget.`,
+    `If you are new to FPV, learn in this order: design exercise first, then bug hunting, and sign off quality only when you are confident with the simpler two.`,
+    `Our unlock walkthrough was design exercise that turned into bug hunting: covers showed how the block behaves, and small assertions then caught two real bugs. The next lesson goes deeper into design exercise FPV.`
+  ],
+  draw(r) {
+    on(0, head(r, 'USING FPV', 'Where to use FPV: four ways', 34));
+    const WAYS = [['design exercise', 'explore new RTL early'], ['bug hunting', 'chase the corner cases'], ['sign-off quality', 'FPV is the main check'], ['formal apps', 'one known problem']];
+    const tabs = WAYS.map(([a, b], i) => {
+      const g = rvG(r), y = 128 + i * 78, rect = R(g, 60, y, 260, 68, 'chip', 10);
+      T(g, 78, y + 30, (i + 1) + ' · ' + a, 'td', 17); T(g, 78, y + 54, b, 'tb', 14); return { g, rect };
+    });
+    const panel = (title, rows) => {
+      const g = rvG(r); R(g, 340, 128, 560, 302, 'box', 12); T(g, 362, 162, title, 'td acc', 18);
+      rows.forEach((t, i) => T(g, 362, 202 + i * 31, t, 'tb', 15.5, { style: 'white-space:pre' })); return g;
+    };
+    const PANELS = [
+      panel('Four ways: different goal, different effort', ['design exercise  ·  low effort, very early', 'bug hunting  ·  medium effort, targeted', 'sign-off quality  ·  the most effort, the whole spec', 'formal apps  ·  low effort, ready-made setup']),
+      panel('Design exercise · what', ['• a designer, brand-new RTL, no testbench yet', '• write a few covers + the obvious assumptions', '• the tool shows how the design behaves', '• covers = an instant testbench:', '    describe the destination, the tool makes the inputs']),
+      panel('Design exercise · when', ['• you are writing new RTL', '• testbenches or neighbouring blocks don’t exist yet', '• only part of the design is finished', '• old code with no documentation', '• your first try of formal on a block']),
+      panel('Bug hunting · what', ['• the block is ALSO verified by simulation', '• it is complex: many corner cases', '• add assertions aimed at what random tests miss', '• e.g. the low-byte compare in unlock', '    (about 1 in a trillion for random simulation)']),
+      panel('Bug hunting · when', ['• many corner cases', '• random simulation keeps finding bugs in one area', '• design exercise already went well', '• a new feature added to a mature block']),
+      panel('Sign-off quality · what', ['• FPV is the MAIN verification of the block', '• properties for the whole specification', '• prove them + check the assumptions are realistic', '• the most effort', '• done well: replaces unit-level simulation there']),
+      panel('Sign-off quality · when', ['• a detailed spec, or tables that define all behavior', '• standard interfaces with ready-made property sets', '• a block so risky it must be bulletproof']),
+      panel('Formal apps · what', ['• application-specific FPV', '• one well-known problem', '• ready-made properties and a ready-made setup', '• much less work than a general environment']),
+      panel('Formal apps · examples', ['• an interface follows a standard protocol', '• coverage holes proven unreachable → excluded', '• reproduce a silicon bug, then check its fix', '• top-level connectivity', '• control registers']),
+      panel('Learning order', ['1. design exercise: learn the tool, see the design', '2. bug hunting: targeted assertions', '3. sign-off quality: once the first two feel easy']),
+      panel('Our unlock walkthrough', ['• covers showed how the block behaves', '    → design exercise', '• small assertions caught 2 real bugs', '    → bug hunting (the 0024 typo, the low-byte compare)', '• next lesson: design exercise FPV in depth'])];
+    const tip = chipEl(r, 60, 448, 840, 46, 'rule: check whether an app exists BEFORE building a general FPV setup', 'td acc', 16);
+    tone(tip, 'acc');
+    const ord = rvG(r);
+    chipText(ord, 60, 448, 240, 46, 'design exercise', 'td', 16); arrow(ord, 300, 471, 360, 471, 0, 4);
+    chipText(ord, 360, 448, 240, 46, 'bug hunting', 'td', 16); arrow(ord, 600, 471, 660, 471, 0, 4);
+    chipText(ord, 660, 448, 240, 46, 'sign-off quality', 'td', 16);
+    const map = chipEl(r, 60, 448, 840, 46, 'unlock: design exercise → bug hunting  ·  2 bugs found in 4 runs', 'td', 16);
+    tone(map, 'ok');
+    const PF = [0, 1, 2, 3, 4, 5, 6, 7, 8, 8, 9, 10];
+    steps(Array.from({ length: 12 }, (_, k) => [[k]]), f => {
+      const cur = f >= 1 && f <= 2 ? 0 : f >= 3 && f <= 4 ? 1 : f >= 5 && f <= 6 ? 2 : f >= 7 && f <= 9 ? 3 : -1;
+      tabs.forEach((c, i) => { vis(c.g, true); tone(c, i === cur || (f === 10 && i < 3) || (f === 11 && i < 2) ? 'acc' : ''); });
+      PANELS.forEach((g, i) => vis(g, PF[f] === i));
+      vis(tip.g, f === 9); vis(ord, f === 10); vis(map.g, f === 11);
+    });
+  }
+},
+{
+  title: 'Recap',
+  say: [
+    `Let's recap lesson four, one step at a time.`,
+    `One. FPV takes three inputs: the RTL; the properties to check, meaning assertions and covers; and the constraints, meaning assumptions, clocks and resets. It returns proofs, counterexamples, cover traces, and bounded or inconclusive results.`,
+    `Two. Picture the state space. An assertion fails only when some of its bad states are reachable from reset and not cut away by assumptions. A cover is reached only when some of its good states are reachable and allowed.`,
+    `Three. Bring up an FPV environment in order: compile synthesizable RTL, write covers first, add only the obviously needed assumptions, then write simple assertions, and define the clocks and resets.`,
+    `Four. Keep each assertion small, and for every implication ask: one direction, or both? The right key opens the port, and only the right key opens it.`,
+    `Five. After a run, look at the cover traces before you debug any assertion. A cover reached too early exposed the test mode pin, and a cover trace showed us the key the RTL really wanted.`,
+    `Six. Every fix means a new run. Our four runs found a missing assumption, a typo in a constant, and a compare that checked only the low byte. PROVED up to bound ten is a bounded proof; plain PROVED from induction is a full proof.`,
+    `Seven. FPV versus simulation: the destination instead of the journey, all legal values instead of specific ones, passive assumptions instead of active drivers, back propagation on internal signals, a family of traces instead of one run, tens of cycles instead of thousands, and smaller models.`,
+    `Eight. There are four ways to use FPV: design exercise, bug hunting, sign off quality, and formal apps. Check for an app first, and learn the other three in that order.`,
+    `Now open the Interview drill, using the switch at the top of the page, and answer each question out loud. Next lesson: FPV for design exercise, where you use the tool to explore brand new RTL.`
+  ],
+  draw(r) {
+    on(0, head(r, 'RECAP', 'Lesson 4 in eight steps', 34));
+    const C = [
+      ['RTL + properties + constraints', 'proof · counterexample · cover trace · bounded'],
+      ['the state-space picture', 'fail = bad AND reachable AND not assumed away'],
+      ['bring-up order', 'compile → covers → assumes → asserts → clk/rst'],
+      ['small assertions, both directions', 'right key opens  ·  ONLY the right key opens'],
+      ['covers before assertion debug', 'early cover → test_mode · trace → real key'],
+      ['re-run after every fix', '1 assumption + 2 bugs, 4 runs · bounded vs full'],
+      ['FPV vs simulation', 'destination · all values · passive · short traces'],
+      ['four ways to use FPV', 'design exercise · bug hunting · sign-off · apps']
+    ];
+    const cards = C.map(([a, b], i) => {
+      const x = i < 4 ? 60 : 490, y = 126 + (i % 4) * 72, g = rvG(r);
+      const rect = R(g, x, y, 410, 62, 'chip', 10);
+      el('circle', { cx: x + 24, cy: y + 31, r: 14, cls: 'node' }, g); T(g, x + 24, y + 36, String(i + 1), 'td acc', 15, { 'text-anchor': 'middle' });
+      T(g, x + 50, y + 26, a, 'td', 16); T(g, x + 50, y + 49, b, 'tb', 14);
+      return { g, rect };
+    });
+    const next = chipEl(r, 60, 422, 840, 48, 'Next: open ✎ Interview drill  (switch at the top) ↑', 'td acc', 17);
+    const nl = rvG(r); T(nl, 480, 498, 'Next: lesson 5 · FPV for design exercise', 'tmuted', 14, { 'text-anchor': 'middle' });
+    steps(Array.from({ length: 10 }, (_, k) => [[k]]), f => {
+      cards.forEach((c, i) => { vis(c.g, f >= i + 1); tone(c, f === i + 1 ? 'acc' : ''); });
+      vis(next.g, f >= 9); tone(next, f >= 9 ? 'acc' : ''); vis(nl, f >= 9);
+    });
+  }
+}
+];
+
+const L4_DRILL = [
+  ['Basic', 'What goes into an FPV run, and what comes out?',
+   ['<b>In:</b> (1) the RTL model, which must be synthesizable; (2) the properties to check: assertions and covers; (3) the constraints: assumptions, the clock and reset definitions, and tool commands.',
+    '<b>Out:</b> proven assertions and unreachable covers; for each failing assertion a counterexample waveform; for each reached cover an example waveform; bounded results (“no failure in the first N cycles”) or inconclusive ones (the tool ran out of time or memory); and notes such as conflicting assumptions or combinational loops.',
+    'No tool can promise a full proof on every design (the problem is very hard), so bounded results are normal, and still useful.']],
+  ['Basic', 'Draw the state-space picture. When does an assertion pass or fail, and when is a cover unreachable?',
+   ['A <b>state</b> is one set of values for all the flops; the big rectangle holds every possible state (the demo unlock block has 35 flops, so 2<sup>35</sup> ≈ 34 billion). Inside it: the <b>reset states</b>, and the <b>reachable states</b> (everything you can reach from reset with legal inputs). Assumptions cut regions away.',
+    'An assertion marks a set of <b>bad</b> states. It passes if those states are all unreachable, or if the reachable part is cut away by an assumption. It <b>fails</b> if some bad state is reachable and not cut away: the tool shows the path from reset to it, the counterexample.',
+    'A cover marks <b>good</b> states. It is reached if one of them is reachable and allowed. It is unreachable if they all lie outside the reachable states, or only inside the part an assumption removed. The second case usually means an assumption is too strong.']],
+  ['Core', 'Why do experienced FPV engineers write covers before assertions?',
+   ['“All assertions proven” on its own says nothing about how much was really checked. A classic failure: a team proves page after page of assertions, then finds the reset polarity was wrong, so the design never left reset and almost nothing was checked.',
+    'A cover makes the tool produce a waveform of real activity. If <code>unlocked_c</code> could never be reached, you would know at once that the environment is broken. Start with covers for each documented flow, interesting values, each operation completing, each FSM state, queue empty/full, and each error case. Don’t overdo it: 65,536 covers, one per key value, would be slow and pointless.']],
+  ['Core', 'What is overconstraining, why is it dangerous, and how do you catch it?',
+   ['<b>Overconstraining</b> means your assumptions rule out behavior the real design can see. The tool then never explores those cases, so assertions can pass for the wrong reason and real bugs stay hidden.',
+    'You catch it with covers: if a cover you expect to be reachable becomes unreachable, an assumption is cutting away too much. Many tools also report conflicting assumptions (they contradict each other, so nothing is left to check). Keep assumptions few and simple, and review every one.']],
+  ['Basic', 'How many assumptions should you write at the start of an FPV bring-up?',
+   ['Only the few that are obviously needed, for example <code>cmd_legal: assume property (@(posedge clk) cmd != 2\'b11);</code> because the bus never sends the reserved code. You will never guess them all in advance.',
+    'Finding the rest <b>is</b> the debug work: run, read a failing or suspicious waveform, decide whether it shows a real bug or an illegal input, and add or fix an assumption. Most FPV hours go into exactly this loop. Too few assumptions give false failures; too many hide bugs.']],
+  ['Core', 'Write properties for “the right key opens the port” AND “only the right key opens it”. Why split the second into three assertions?',
+   ['One direction: <code>sequence right_key; (cmd == KEY &amp;&amp; key == K0) ##1 (cmd == KEY &amp;&amp; key == K1) ##1 (cmd == KEY &amp;&amp; key == K2); endsequence</code> and <code>right_key_unlocks: assert property (@(posedge clk) disable iff (rst) right_key |=&gt; unlocked);</code>',
+    'The other direction: <code>only_w0: … $rose(unlocked) |-&gt; $past(cmd == KEY &amp;&amp; key == K0, 3);</code>, and <code>only_w1</code> / <code>only_w2</code> with K1 at 2 cycles back and K2 at 1 cycle back.',
+    'For any implication, ask whether you mean one direction or both (if and only if). Three small assertions are just as correct as one big one with <code>&amp;&amp;</code>, but when one fails its name tells you at once which word is wrong.']],
+  ['Basic', 'What kinds of code can a formal tool not analyze, and how does bind help?',
+   ['FPV reads RTL the way synthesis does, so it must be synthesizable. Avoid <code>#</code> time delays (SVA <code>##</code> cycle delays are fine), classes and other object-oriented testbench code, and transistor-level or signal-strength constructs. A block that needs those is probably analog or behavioral: pick another target or write a synthesizable model of it.',
+    '<code>bind</code> attaches a checker module to the design without editing the RTL, e.g. <code>bind unlock unlock_props props (.*);</code>. It keeps simulation-only code apart from the design, so the same RTL stays ready for formal. The demo uses a tiny top, <code>unlock_formal</code>, that holds both modules, which has the same effect.']],
+  ['Core', 'Your block gets its clock from a PLL inside the design. How do you set up FPV?',
+   ['A PLL is an analog circuit, so the tool cannot analyze it. <b>Black box</b> the PLL: replace it by an empty box whose outputs are free. Then declare its clock output as a clock input of the formal model.',
+    'For an ordinary clock, just name it (generic tool command: <code>clock clk</code>) and the tool toggles it 0, 1, 0, 1. With several clocks, tell the tool their ratio.']],
+  ['Core', 'Why does FPV need a reset definition? In run 2 of the unlock demo, unlocked was 1 in cycle 0. Is that a bug?',
+   ['Without a reset, formal starts every flop at <b>any</b> value: unlocked could start at 1, and you would chase silly failures. A reset definition (generic: <code>reset rst = 1</code> for some cycles; EBMC: <code>--reset unlock_formal.rst==1</code>, so rst is 1 in cycle 0) brings the design to a known start state.',
+    'The 1 in cycle 0 is just the random value the flop had before reset took effect; reset clears it to 0 from cycle 1, so it is not a bug. Tools work out the shortest reset that is needed (until the state stops changing); simulation usually uses a long, safe reset.']],
+  ['Core', 'Run 1 of the unlock demo: every assertion fails. What do you look at first, what do you find, and what are your options?',
+   ['Look at the <b>cover traces</b> first, not the failing assertions. <code>unlocked_c</code> was reached only 2 cycles after reset, but the spec needs at least 4 (three key words, then one cycle). Its trace shows <code>test_mode</code> = 1 in cycle 1 and the port open in cycle 2: we forgot the factory test pin.',
+    'Option 1: account for test mode in every property (e.g. add <code>&amp;&amp; !$past(test_mode)</code>). Option 2: one assumption for this environment, <code>no_test_mode: assume property (@(posedge clk) !test_mode);</code>. Pick option 1 (or a separate test) if the test logic is new or risky; otherwise option 2. The demo takes option 2.']],
+  ['Core', 'In run 2, right_key_unlocks fails with the spec key CAFE, 0042, F00D. How did a cover tell you what was wrong?',
+   ['The cover <code>unlocked_c</code> asks the tool for any path that opens the port, so its trace shows a key the RTL really accepts: CAFE, <b>0024</b>, 000D. The second word is 0024, not 0042: the digits of the RTL constant are swapped, a typo. Fix the RTL.',
+    'This is “describe the destination, not the journey”: we wrote only the target (unlocked), and the tool worked out the inputs. The third word, 000D instead of F00D, was a clue to the next bug.']],
+  ['Deeper', 'Run 3 shows CAFE, 0042, 020D opening the port. What is the bug, and why would random simulation almost never find it?',
+   ['The RTL compares only the low byte of the third word with 0D (<code>key[7:0] == K2[7:0]</code>), so any high byte works. <code>only_w2</code> fails with that counterexample; the fix is to compare all 16 bits.',
+    'With random 16-bit words, the chance of CAFE, then 0042, then any word ending in 0D is 1/65,536 × 1/65,536 × 1/256 = 1 in 2<sup>40</sup>, about 1 in a trillion per attempt. A simulator running a million cycles a second would need about two weeks on average, and even then it could not say that no other wrong key exists. FPV found it in well under a second and, after the fix, proved that no wrong key works.']],
+  ['Core', 'What do EBMC’s words PROVED, PROVED up to bound 10, REFUTED and ASSUMED mean? What is the difference between a bounded and a full proof?',
+   ['<b>REFUTED</b>: a counterexample was found. <b>PROVED up to bound 10</b>: no failure in the first 10 cycles after reset (a bounded proof). Plain <b>PROVED</b> (e.g. from k-induction): it holds forever (a full proof). <b>ASSUMED</b>: an assumption in use. For a cover, EBMC says PROVED when it found a trace, which means the cover was reached.',
+    'In run 4, <code>--k-induction</code> fully proved <code>only_w0</code>–<code>only_w2</code>; <code>right_key_unlocks</code> was “unsupported by k-induction” in this free tool, so it stays a bounded proof. That is still strong evidence here, because any failure needs only a few cycles. Keep re-running finished FPV in regression, since RTL and libraries change.']],
+  ['Basic', 'How are assert, assume and cover treated in simulation and in FPV?',
+   ['<b>assert</b>: simulation reports a failure only if the tested values broke it; FPV reports one if <b>any</b> legal values could break it.',
+    '<b>assume</b>: simulation checks it, to catch a testbench that breaks the rules; FPV does not check it, but uses it to limit the values it may choose.',
+    '<b>cover</b>: simulation counts how often the tests hit it; FPV answers for all inputs, with a trace that reaches it or a proof that nothing can.']],
+  ['Deeper', 'What happens when you put an assumption on an internal signal, for example assume property (dut.w0 != 16\'hFFFF)? What is the risk?',
+   ['In simulation, the nearest thing is a <b>force</b>: only downstream logic sees the forced value, so the upstream signals in the waveform (here <code>key</code>) no longer match, and that part of the waveform is garbage.',
+    'In FPV, the assumption limits the whole space of runs: it <b>back-propagates</b> (the tool only picks key values one cycle earlier that are not FFFF) and forward-propagates, so every value in the trace stays consistent. That makes it handy when input assumptions are hard to write.',
+    '<b>Risk:</b> a bug in the logic that drives the signal (say, a broken load that stores FFFF) is hidden, because those cases are never explored. Use it only when that logic is mature or is checked elsewhere.']],
+  ['Basic', 'Why are FPV traces so much shorter than simulation traces?',
+   ['A simulation trace is usually thousands of cycles: a long reset, lots of random activity, and the bug buried somewhere in the middle. FPV traces are typically tens of cycles; the unlock traces were 2 to 6 cycles after reset.',
+    'The tool searches for the shortest path: bounded model checking tries bound 1, 2, 3 … and stops at the first bound with a failure. It also uses only as much reset as is needed. So every cycle in an FPV trace matters.']],
+  ['Core', 'How big a design can FPV handle, and what do you do with a bigger one?',
+   ['Simulation can run a whole chip, because its cost grows roughly in line with design size. FPV analyzes every possible run, so it targets a unit or a cluster of units; a rough guide is under about a hundred thousand flops. Size is not the only factor, though: the style of the logic matters too.',
+    'For bigger designs, cut the model down: replace parts that don’t matter for the properties with black boxes, and focus on the logic of interest. FPV suits control logic and data movement best, and it needs synthesizable code.']],
+  ['Core', 'Name the four ways teams use FPV, and say when you would pick each.',
+   ['<b>Design exercise:</b> a designer explores new RTL with covers and a few assumptions, with no testbench, like an instant testbench. Pick it for new RTL, before testbenches or neighbouring blocks exist, for a partial design, for undocumented legacy code, or as a first try of formal.',
+    '<b>Bug hunting:</b> extra, targeted assertions on a complex block that is also simulated. Pick it when there are many corner cases, when random simulation keeps finding bugs in one area, after successful design exercise, or for a new feature in a mature block.',
+    '<b>Sign-off quality:</b> FPV is the main verification of the block, with the whole spec written as properties. It is the most effort and can replace unit-level simulation. Pick it when there is a detailed spec or tables, standard interfaces with ready-made property sets, or a block that must be bulletproof.',
+    '<b>Formal apps:</b> ready-made solutions for one problem: protocol checks, proving coverage holes unreachable, reproducing a silicon bug, connectivity, control registers. Check for an app first. Learning order: design exercise, then bug hunting, then sign-off.']]
+];
+
 /* ---------- Lessons (one tab each) ---------- */
 const LESSONS = [
   { id: 'lesson-1', n: 1, tab: 'Lesson 1 · Why formal', chapter: 'why formal verification matters',
@@ -4103,7 +5487,11 @@ const LESSONS = [
   { id: 'lesson-3', n: 3, tab: 'Lesson 3 · SVA', chapter: 'SystemVerilog Assertions (SVA): immediate and concurrent assertions, sequences, properties, implication, sampled-value functions',
     kicker: 'FV study · Lesson 3', title: 'SystemVerilog Assertions',
     sub: 'A narrated, animated lesson on how to write assertions, assumptions and covers in SVA, with worked examples on a small made-up design. Press play and listen. Practice questions are under Interview drill.',
-    scenes: L3_SCENES, drill: L3_DRILL, drillKey: 'fv-l3-drill', dur: 2925 }
+    scenes: L3_SCENES, drill: L3_DRILL, drillKey: 'fv-l3-drill', dur: 2925 },
+  { id: 'lesson-4', n: 4, tab: 'Lesson 4 · FPV', chapter: 'formal property verification (FPV): inputs and outputs, the state-space picture, bringing up an FPV environment step by step (compile, covers, assumptions, assertions, clocks and resets), debugging the first runs, FPV versus simulation, and the four ways to use FPV',
+    kicker: 'FV study · Lesson 4', title: 'Formal property verification',
+    sub: 'A narrated, animated lesson on bringing up formal property verification on a small made-up design, with real results from a free formal tool at every debug step. Press play and listen. Practice questions are under Interview drill.',
+    scenes: L4_SCENES, drill: L4_DRILL, drillKey: 'fv-l4-drill', dur: 3068 }
 ];
 let LI = 0, SCENES = LESSONS[0].scenes, DRILL = LESSONS[0].drill;
 

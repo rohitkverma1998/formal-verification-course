@@ -1,0 +1,8 @@
+only_w0 fails; shortest counterexample, 3 cycles (0 = reset cycle)
+
+cycle            0      1      2
+rst              1      0      0
+cmd             00     00     00
+key           008D   0000   0004
+test_mode        0      1      0
+unlocked         0      0      1
