@@ -16,6 +16,7 @@ English (India) voice, "Neerja"). Every term is defined and every idea is shown 
    ([video](https://youtu.be/QEW4DFs-hj4))
 4. **Formal property verification.** Bringing up FPV step by step on a small design: covers first, assumptions,
    assertions, clocks and resets, then four real debug runs; FPV versus simulation and the four ways to use it.
+   ([video](https://youtu.be/QLv2ZsuOeIM))
 
 Each lesson also has an interview-style drill.
 
