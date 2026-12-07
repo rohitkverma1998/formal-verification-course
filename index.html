@@ -93,6 +93,11 @@ aside li.cur .n { color: var(--accent); }
 .q h3 { margin: 0; font: 600 16.5px/1.4 var(--f-body); text-wrap: balance; }
 .q .ans { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 14.5px; }
 .q .ans p { margin: 0 0 6px; }
+.pill.co { color: var(--accent); border-color: var(--accent); text-transform: none; letter-spacing: .02em; }
+.pill.nc { text-transform: none; letter-spacing: .02em; }
+.q .meta { font: 400 12.5px var(--f-mono); color: var(--muted); }
+.q .src { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.q .src a { color: var(--accent); }
 .q .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .q .btn { padding: 6px 12px; font-size: 13px; }
 .btn.got[aria-pressed="true"] { background: var(--pass-wash); border-color: var(--pass); }
@@ -243,7 +248,7 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--bg); padd
 
 <header class="wrap top">
   <nav class="tabs" id="tabs" role="tablist" aria-label="Lessons"></nav>
-  <div class="views" id="views" role="tablist" aria-label="View"><button type="button" role="tab" data-v="lesson">▶ Lesson</button><button type="button" role="tab" data-v="drill">✎ Interview drill <span id="drillCount"></span></button></div>
+  <div class="views" id="views" role="tablist" aria-label="View"><button type="button" role="tab" data-v="lesson">▶ Lesson</button><button type="button" role="tab" data-v="drill">✎ Interview drill <span id="drillCount"></span></button><button type="button" role="tab" data-v="real">★ Real interview questions <span id="realCount"></span></button></div>
   <span class="kicker" id="kicker">FV study</span>
   <h1 id="lessonTitle">Formal verification course</h1>
   <p class="sub" id="lessonSub"></p>
@@ -306,6 +311,17 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--bg); padd
     <span class="score" id="score"></span>
   </div>
   <div class="cards" id="cards"></div>
+</section>
+
+<section class="wrap drill realq" aria-labelledby="realTitle" hidden>
+  <div class="drill-head">
+    <div>
+      <h2 id="realTitle">Real interview questions</h2>
+      <p>Questions people say they were really asked, collected from public web pages. Each card shows the company when the page names it, and a link to the page. The short answers are ours. Try each question out loud before you open the answer.</p>
+    </div>
+    <span class="score" id="realNote"></span>
+  </div>
+  <div class="cards" id="realCards"></div>
 </section>
 
 <button class="ask-fab" id="askFab" type="button" hidden aria-expanded="false" aria-controls="ask">
@@ -5474,6 +5490,617 @@ const L4_DRILL = [
     '<b>Formal apps:</b> ready-made solutions for one problem: protocol checks, proving coverage holes unreachable, reproducing a silicon bug, connectivity, control registers. Check for an app first. Learning order: design exercise, then bug hunting, then sign-off.']]
 ];
 
+/* Real interview questions, per lesson (shown under “Real interview questions”).
+   Each question is copied from the public page in `url` (checked on the date shown). `company` is set only when that page
+   names the company; otherwise the card says “Company not stated”. The answers are ours. `scene` = scene title(s) to jump to. */
+window.REALQ = {
+ "1": [
+  {
+   "q": "Difference between simulation, emulation, and formal verification.",
+   "company": "Qualcomm",
+   "role": "Design Verification Engineer (Engineer III), technical round",
+   "year": "2026",
+   "source": "GeeksforGeeks interview experience",
+   "url": "https://www.geeksforgeeks.org/interview-experiences/qualcomm-interview-experience-for-design-verification-engineer-engineer-iii/",
+   "checked": "7 Dec 2026",
+   "scene": "Darts versus a paint roller",
+   "ans": [
+    "<b>Simulation</b>: software runs the RTL on inputs you choose (a testbench). Full visibility of every signal, easy to debug, but slow on big designs, and it only checks the cases you thought of or randomly hit.",
+    "<b>Emulation</b>: the RTL is mapped onto special hardware (FPGA- or processor-based boxes) and runs about a thousand times faster, fast enough to boot an OS or run real software. Costly, slower to bring up, and harder to see inside.",
+    "<b>Formal</b>: no stimulus at all. A tool checks a property mathematically for <i>every</i> legal input sequence, and either proves it or returns a counterexample waveform. Exhaustive, but it only scales to blocks, not whole chips.",
+    "Teams use all three: formal for control-heavy blocks and corner cases, simulation for broad functionality, emulation for full-chip and software-level runs."
+   ]
+  },
+  {
+   "q": "Which blocks are good candidates for formal, and which are not?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "ChipVerify",
+   "url": "https://chipverify.com/formal-verification/formal-verification-interview-questions",
+   "checked": "7 Dec 2026",
+   "scene": "In a typical chip team",
+   "ans": [
+    "<b>Good</b>: control logic with many interleavings that random tests rarely hit: arbiters, FIFOs and queues, FSMs, bus/protocol interfaces, handshakes and clock-domain crossings, decoders, cache and coherence controllers, register blocks. Equivalence checking fits almost any block.",
+    "<b>Hard</b>: big arithmetic datapaths (multipliers, floating point: they need special methods), behaviour that only shows after thousands of cycles, whole SoCs, analog, and flows that depend on software running.",
+    "A useful test: can you describe the block’s rules as a handful of properties, and is it small enough (or can it be cut down) to fit the tool?"
+   ]
+  },
+  {
+   "q": "Can Formal Verification Guarantee 100% Bug-Free Software or Hardware?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "InterviewQuestionsPDF",
+   "url": "https://www.interviewquestionspdf.com/2023/11/24-formal-verification-interview.html",
+   "checked": "7 Dec 2026",
+   "scene": "The limits: Gödel, Turing, SAT",
+   "ans": [
+    "No. A proof says: <i>this property</i> holds for <i>every input</i> that the <i>assumptions</i> allow, on <i>this model</i> of the design.",
+    "Bugs can still hide in properties nobody wrote, in assumptions that are too strong (over-constraining), in bounded results that were never full proofs, in a wrong spec, or in the step from RTL to silicon.",
+    "So formal gives much stronger evidence than simulation for what it checks, but you still need a good property plan, covers to catch over-constraint, and other verification around it."
+   ]
+  },
+  {
+   "q": "What challenges might arise when implementing formal verification in a development workflow?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "InterviewQuestionsPDF",
+   "url": "https://www.interviewquestionspdf.com/2023/11/24-formal-verification-interview.html",
+   "checked": "7 Dec 2026",
+   "scene": "In a typical chip team",
+   "ans": [
+    "Skills (writing good properties and assumptions takes practice), proof complexity (some proofs never converge), getting the environment assumptions right, tool licences and run time, and deciding how formal results count toward sign-off next to simulation coverage.",
+    "Teams handle it by starting with formal apps and small, well-suited blocks, planning properties with the designers early, using covers to catch over-constraint, and reporting bounded results honestly."
+   ]
+  },
+  {
+   "q": "What is compositional verification, and how does it help in managing large systems?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "Climb the Ladder",
+   "url": "https://climbtheladder.com/formal-verification-interview-questions/",
+   "checked": "7 Dec 2026",
+   "scene": "Tricks to make formal fit",
+   "ans": [
+    "Split a big system into pieces and verify each piece on its own. When you check block A you <b>assume</b> what its neighbour B promises; when you check B you <b>prove</b> that same promise as an assertion. This is called assume-guarantee.",
+    "Each proof sees only a small block, so the state space stays small enough for the tool, but together the pieces cover the whole system."
+   ]
+  },
+  {
+   "q": "What is formal equivalence checking and when is it used?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "Skill-Lync",
+   "url": "https://resources.skill-lync.com/branches/electronics-communication/questions/vlsi-design/formal-equivalence-checking",
+   "checked": "7 Dec 2026",
+   "scene": "Why equivalence came first",
+   "ans": [
+    "It proves that two models of the same design behave the same for every input: RTL versus the synthesized netlist, netlist before and after scan insertion, clock gating or an ECO, pre- versus post-layout netlist.",
+    "It runs on essentially every tape-out instead of long gate-level simulation, because it is fast and exhaustive. The tool matches state points (flops) between the two models, then proves each logic cone between them is identical."
+   ]
+  },
+  {
+   "q": "What is SEC and how does it work?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "Chipress",
+   "url": "https://chipress.online/2024/10/15/fv-interview-questions-xiii-what-is-sec-and-how-does-it-work/",
+   "checked": "7 Dec 2026",
+   "scene": "In a typical chip team",
+   "ans": [
+    "<b>Sequential equivalence checking</b> compares two designs whose flops do <i>not</i> map one-to-one: after retiming, pipelining changes, clock gating or power optimisations. Normal (combinational) equivalence cannot be used then.",
+    "Both designs start from matching reset states; the tool proves their outputs agree for <i>every</i> input sequence. Internally it joins them into one machine that flags any output difference and uses model checking (BMC, induction) to show the flag can never rise."
+   ]
+  },
+  {
+   "q": "What if SEC cannot achieve full proof?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "Chipress",
+   "url": "https://chipress.online/2024/10/21/fv-interview-questions-xiv-what-if-sec-cannot-achieve-full-proof/",
+   "checked": "7 Dec 2026",
+   "scene": "Tricks to make formal fit",
+   "ans": [
+    "Same toolbox as any hard proof: reduce the problem (black-box unchanged sub-blocks, add cut points at internal signals you can map between the designs), give the tool internal equivalence hints, split by mode, compare smaller pieces, add legal-input constraints.",
+    "If it still does not converge, report a bounded result with a justified depth and back it up with simulation, rather than calling it a proof."
+   ]
+  }
+ ],
+ "2": [
+  {
+   "q": "You are given the following binary decision diagram (BDD) containing nodes followed by solid or broken lines. It is given that the nodes are input variables and the solid lines are high child and the broken lines are low child.",
+   "company": "Texas Instruments",
+   "role": "Digital design profile (the page shows a BDD figure and asks which Boolean expression it represents)",
+   "year": null,
+   "source": "vlsi4freshers",
+   "url": "https://www.vlsi4freshers.com/2023/03/texas%20instruments%20digital%20design%20profile%20interview%20questions.html",
+   "checked": "7 Dec 2026",
+   "scene": "BDD: a decision tree",
+   "ans": [
+    "Read a BDD by following every path from the root to the <b>1</b> terminal. A solid line means that variable is 1, a broken line means it is 0. Each path is one product term; OR all the paths together.",
+    "Typical answer shape in this question: if a decides which b-node you go to, and only matching values (a=b) reach the next part, that part is <code>(a xnor b)</code>; two such blocks in series give <code>(a xnor b)·(c xnor d)</code>. Always check the paths to 0 as well, to confirm."
+   ]
+  },
+  {
+   "q": "What is model checking, and how does it differ from traditional testing methods?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "Climb the Ladder",
+   "url": "https://climbtheladder.com/formal-verification-interview-questions/",
+   "checked": "7 Dec 2026",
+   "scene": "Model checking with BDDs",
+   "ans": [
+    "Model checking treats the design as a state machine and checks a property in <b>every reachable state</b>, using symbolic methods (BDDs, SAT) instead of listing states one by one. The result is a proof or a counterexample trace.",
+    "Testing (simulation) runs inputs you chose and checks only the states those runs happen to reach. It can show a bug exists, but never that none exists."
+   ]
+  },
+  {
+   "q": "How does equivalence checking work?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "ChipVerify",
+   "url": "https://chipverify.com/formal-verification/formal-verification-interview-questions",
+   "checked": "7 Dec 2026",
+   "scene": "Comparing two models",
+   "ans": [
+    "First the tool <b>maps key points</b>: inputs, outputs, flops and black boxes in model A are paired with their partners in model B (by name, then by structure).",
+    "Then for each pair it compares the logic cones that drive them: it builds a small circuit that outputs 1 only if the two cones disagree, and asks a SAT/BDD engine whether that output can ever be 1. If never, the cones are equivalent. A failing compare comes with an input pattern that shows the difference."
+   ]
+  },
+  {
+   "q": "What is bounded model checking, and why is a passing bounded check not a proof?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "ChipVerify",
+   "url": "https://chipverify.com/formal-verification/formal-verification-interview-questions",
+   "checked": "7 Dec 2026",
+   "scene": "Bounded model checking",
+   "ans": [
+    "BMC unrolls the design for k clock cycles from reset and asks a SAT solver: is there any input sequence that breaks the property within those k cycles?",
+    "“Passed up to bound k” only means no failure exists in the first k cycles. A bug that needs k+1 cycles (say, a counter that wraps after 300 cycles) is still possible. A full proof needs induction/IC3, or a bound at least as deep as the longest shortest path to any reachable state."
+   ]
+  },
+  {
+   "q": "Explain k-induction.",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "ChipVerify",
+   "url": "https://chipverify.com/formal-verification/formal-verification-interview-questions",
+   "checked": "7 Dec 2026",
+   "scene": "Full proofs: induction and IC3",
+   "ans": [
+    "<b>Base case</b>: the property holds in the first k cycles from reset (a BMC run). <b>Step</b>: from <i>any</i> k consecutive states where the property holds, the next state also satisfies it.",
+    "If both pass, the property holds forever. The step often fails because it may start from unreachable states; fix it by increasing k or adding helper invariants (for a FIFO: <code>count == wr_ptr - rd_ptr</code>) that rule those states out."
+   ]
+  },
+  {
+   "q": "Discuss the state explosion problem in formal verification and techniques to address it.",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "Climb the Ladder",
+   "url": "https://climbtheladder.com/formal-verification-interview-questions/",
+   "checked": "7 Dec 2026",
+   "scene": "Cone of influence",
+   "ans": [
+    "n flops give up to 2<sup>n</sup> states, so even 100 flops are far too many to list. Memories, counters and wide data make it worse.",
+    "Techniques: cut to the cone of influence of the property; black-box or cut irrelevant logic; shrink parameters (FIFO depth 4 instead of 64); split cases (one mode at a time); assume-guarantee decomposition; helper invariants for induction; SAT-based engines (BMC, IC3) instead of plain BDDs."
+   ]
+  },
+  {
+   "q": "What is the Role of Invariants in Formal Verification?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "InterviewQuestionsPDF",
+   "url": "https://www.interviewquestionspdf.com/2023/11/24-formal-verification-interview.html",
+   "checked": "7 Dec 2026",
+   "scene": "Full proofs: induction and IC3",
+   "ans": [
+    "An invariant is a property that is true in every reachable state. Most safety properties are invariants.",
+    "They also help proofs: a helper invariant (a lemma) tells induction which states are impossible, so the induction step stops failing on unreachable states. Prove the helper first, then the main property converges."
+   ]
+  }
+ ],
+ "3": [
+  {
+   "q": "Write an assertion to make sure when power up is asserted, value y should be same as previous value.",
+   "company": "Apple",
+   "role": "Senior Design Verification Engineer, phone screen",
+   "year": "2025",
+   "source": "hardware-interview.com",
+   "url": "https://www.hardware-interview.com/question/97f08ca6-ba00-4a8e-8666-f698e85734fa",
+   "checked": "7 Dec 2026",
+   "scene": "Sampled-value functions",
+   "ans": [
+    "<code>a_hold: assert property (@(posedge clk) pwr_up |-> $stable(y));</code>",
+    "<code>$stable(y)</code> is the same as <code>y == $past(y)</code>: y now equals y one clock earlier. If the spec means only the cycle where power-up turns on, use <code>$rose(pwr_up) |-> $stable(y)</code>. Add <code>disable iff (!rst_n)</code> if it should not check during reset."
+   ]
+  },
+  {
+   "q": "Write ALL assertions for a 4-way req/ack handshake. All assertion methods.",
+   "company": "Apple",
+   "role": "DV engineer (3 years), panel round 3",
+   "year": null,
+   "source": "DV Interview Handbook",
+   "url": "https://www.dvhandbook.online/interviews.html",
+   "checked": "7 Dec 2026",
+   "scene": "Planning properties: the arbiter example",
+   "ans": [
+    "Four-phase handshake: req rises → ack rises → req falls → ack falls. One property per rule (clock and <code>disable iff (!rst_n)</code> omitted):",
+    "<code>req && !ack |=> req;</code> req holds until ack.<br><code>$rose(ack) |-> req;</code> ack only answers a request.<br><code>req && ack |=> ack;</code> ack holds while req is high.<br><code>$fell(req) |-> ##[0:4] !ack;</code> ack drops after req.<br><code>$rose(req) |-> !ack;</code> no new request before the old ack is gone.<br><code>$rose(req) |-> ##[1:8] ack;</code> bounded response time.",
+    "Add a <code>cover property ($rose(req) ##[1:$] $rose(ack) ##[1:$] $fell(req) ##[1:$] $fell(ack));</code> to show a full handshake really happens. “All methods”: the same rules as immediate assertions in an <code>always</code> block, as concurrent properties, and in formal as <code>assume</code> on the side you do not own."
+   ]
+  },
+  {
+   "q": "At what time is assertion sampled/evaluated? (candidate drew waveforms)",
+   "company": "Apple",
+   "role": "DV engineer (3 years), panel round 3",
+   "year": null,
+   "source": "DV Interview Handbook",
+   "url": "https://www.dvhandbook.online/interviews.html",
+   "checked": "7 Dec 2026",
+   "scene": "Concurrent assertions and clocking",
+   "ans": [
+    "A concurrent assertion <b>samples</b> its signals in the Preponed region of the clock-edge time step: the values just <i>before</i> the edge. It <b>evaluates</b> in the Observed region, and the pass/fail action blocks run in the Reactive region.",
+    "So a signal that changes on the same clock edge is seen with its old value, the same as a flop would see it. An immediate assertion is different: it checks current values when the procedural statement executes (deferred <code>assert #0</code> / <code>assert final</code> avoid glitches)."
+   ]
+  },
+  {
+   "q": "You implemented an edge detector (detect rising edges of an input). Write example assertions to verify that edge only pulses for one cycle on a rising transition, and edge does not assert when the input is stable.",
+   "company": "Apple",
+   "role": "technical screen",
+   "year": "2026",
+   "source": "PracHub",
+   "url": "https://prachub.com/interview-questions/explain-systemverilog-verification-concepts-and-write-constraints",
+   "checked": "7 Dec 2026",
+   "scene": "Sampled-value functions",
+   "ans": [
+    "For <code>edge = in & !in_d</code> (same-cycle output):",
+    "<code>$rose(in) |-> edge;</code> every rise is detected.<br><code>edge |-> $rose(in);</code> edge only on a rise.<br><code>edge |=> !edge;</code> one-cycle pulse.<br><code>$stable(in) |-> !edge;</code> quiet when the input is stable.",
+    "If the edge output is registered (one cycle late), use <code>|=></code> in the first rule and <code>$past</code> in the second. Say which latency you assume: interviewers check that."
+   ]
+  },
+  {
+   "q": "Concurrent vs immediate assertions.",
+   "company": null,
+   "role": "listed as asked across multiple companies",
+   "year": null,
+   "source": "DV Interview Handbook",
+   "url": "https://www.dvhandbook.online/interviews.html",
+   "checked": "7 Dec 2026",
+   "scene": "Immediate assertions",
+   "ans": [
+    "<b>Immediate</b>: <code>assert (expr)</code> inside procedural code. Checked once, at the moment it executes, like an if-statement; no clock, no time. Good for combinational checks; can see glitches (use deferred forms).",
+    "<b>Concurrent</b>: <code>assert property (@(posedge clk) ...)</code>. Clocked, samples on the clock edge, can describe behaviour over many cycles with sequences and implication, and runs in parallel with the design. Formal tools work on these."
+   ]
+  },
+  {
+   "q": "sig_a and sig_b are environment signals, which can be given at any time, but should never be given together.",
+   "company": null,
+   "role": null,
+   "year": "2020",
+   "source": "Verification Academy forum",
+   "url": "https://verificationacademy.com/forums/t/interview-questions-on-assertions/38346",
+   "checked": "7 Dec 2026",
+   "scene": "Concurrent assertions and clocking",
+   "ans": [
+    "<code>assert property (@(posedge clk) !(sig_a && sig_b));</code>",
+    "The point interviewers want: because they are <i>environment</i> signals, in formal this rule must be an <code>assume property</code> (you constrain the inputs), while in simulation the same line is an assertion that checks the testbench."
+   ]
+  },
+  {
+   "q": "Every sig_a must eventually be acknowledged by sig_b, unless sig_c appears.",
+   "company": null,
+   "role": null,
+   "year": "2020",
+   "source": "Verification Academy forum",
+   "url": "https://verificationacademy.com/forums/t/interview-questions-on-assertions/38346",
+   "checked": "7 Dec 2026",
+   "scene": "Property operators",
+   "ans": [
+    "<code>assert property (@(posedge clk) sig_a |=> s_eventually (sig_b || sig_c));</code>",
+    "This is a liveness property: it can only fail if neither sig_b nor sig_c ever comes. Simulation reports it at the end of the test; formal can prove it. If the spec has a time limit, a bounded version is easier to debug: <code>sig_a |=> ##[0:N] (sig_b || sig_c)</code>."
+   ]
+  },
+  {
+   "q": "sig_a must not rise if we have seen sig_b and haven’t seen the next sig_c yet (from the cycle after the sig_b until the cycle before the sig_c).",
+   "company": null,
+   "role": null,
+   "year": "2020",
+   "source": "Verification Academy forum",
+   "url": "https://verificationacademy.com/forums/t/interview-questions-on-assertions/38346",
+   "checked": "7 Dec 2026",
+   "scene": "Property operators",
+   "ans": [
+    "<code>assert property (@(posedge clk) sig_b |=> !$rose(sig_a) until sig_c);</code>",
+    "<code>|=></code> starts the check the cycle after sig_b. <code>until</code> (weak) requires the left side in every cycle <i>before</i> the cycle where sig_c is true, which matches “until the cycle before sig_c” exactly. If sig_c never comes, the weak form keeps checking and does not fail."
+   ]
+  },
+  {
+   "q": "Write a checker such that a given 2-bit command can’t be equal to 2 more than 4 times within 60 clock cycles.",
+   "company": null,
+   "role": null,
+   "year": "2023",
+   "source": "Verification Academy forum",
+   "url": "https://verificationacademy.com/forums/t/interview-question-on-assertion/41907",
+   "checked": "7 Dec 2026",
+   "scene": "Repetition operators",
+   "ans": [
+    "Simplest and fastest (also for formal): a little history register plus one assertion.",
+    "<code>logic [58:0] h; always_ff @(posedge clk) h &lt;= {h[57:0], cmd == 2'd2};</code><br><code>assert property (@(posedge clk) $countones({h, cmd == 2'd2}) &lt;= 4);</code> — the current cycle plus the 59 before it is a 60-cycle window.",
+    "Pure SVA: <code>(cmd == 2) |-> not ((##1 (cmd == 2)[->4]) intersect 1'b1[*1:60]);</code> — starting at one occurrence, four more must not all fit inside the same 60-cycle window."
+   ]
+  },
+  {
+   "q": "Could you devise an SVA in SystemVerilog to ensure no transaction begins when a reset signal is ongoing?",
+   "company": null,
+   "role": "Design Verification Engineer",
+   "year": null,
+   "source": "Prepfully",
+   "url": "https://prepfully.com/answers/sva-reset-signal",
+   "checked": "7 Dec 2026",
+   "scene": "Reset and disable iff",
+   "ans": [
+    "<code>assert property (@(posedge clk) !rst_n |-> !start);</code> (active-low reset; use <code>$rose(valid)</code> or your protocol’s start condition for <code>start</code>).",
+    "The trap: do <b>not</b> add <code>disable iff (!rst_n)</code> here. It turns the check off during reset, which is exactly when this property must be checked."
+   ]
+  },
+  {
+   "q": "Explain the three repetition operators. Write an assertion with each.",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "VLSI Mentoring",
+   "url": "https://vlsimentoring.com/vlsi-interview-questions/domain/design-verification/assertions-sva?topic=basics",
+   "checked": "7 Dec 2026",
+   "scene": "Repetition operators",
+   "ans": [
+    "<code>[*n]</code> consecutive: <code>start |=> busy[*3] ##1 done;</code> busy for exactly 3 cycles in a row, then done.",
+    "<code>[->n]</code> goto: <code>req |=> gnt[->2] ##1 ack;</code> the match ends exactly at the 2nd gnt (any gaps allowed), and ack must come the very next cycle.",
+    "<code>[=n]</code> non-consecutive: <code>req |=> gnt[=2] ##1 ack;</code> two gnts, then ack any time later, as long as no third gnt comes first."
+   ]
+  },
+  {
+   "q": "What do throughout and within mean? Write an assertion with each.",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "VLSI Mentoring",
+   "url": "https://vlsimentoring.com/vlsi-interview-questions/domain/design-verification/assertions-sva?topic=basics",
+   "checked": "7 Dec 2026",
+   "scene": "Sequence operators",
+   "ans": [
+    "<code>expr throughout seq</code>: expr must be true in every cycle while seq runs. <code>$rose(req) |-> req throughout (##[1:5] gnt);</code> req stays high until the grant, which must come within 5 cycles.",
+    "<code>s1 within s2</code>: s1 happens entirely inside the span of s2 (starts no earlier, ends no later). <code>(req ##1 ack) within (req ##3 done)</code> — the example from this lesson."
+   ]
+  },
+  {
+   "q": "Are these two assertions equivalent? a |-> ##1 b and a |=> b.",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "VLSI Mentoring",
+   "url": "https://vlsimentoring.com/vlsi-interview-questions/domain/design-verification/assertions-sva?topic=basics",
+   "checked": "7 Dec 2026",
+   "scene": "Implication: |-> and |=>",
+   "ans": [
+    "Yes. <code>|=></code> (non-overlapping) is defined as <code>|-> ##1</code>: the consequent starts one clock after the antecedent matches. Both pass vacuously when a is false."
+   ]
+  },
+  {
+   "q": "What is a vacuous success and why does it matter?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "VLSI Mentoring",
+   "url": "https://vlsimentoring.com/vlsi-interview-questions/domain/design-verification/assertions-sva?topic=basics",
+   "checked": "7 Dec 2026",
+   "scene": "Implication: |-> and |=>",
+   "ans": [
+    "An implication <code>a |-> b</code> whose antecedent a is false passes without checking anything: a vacuous success.",
+    "It matters because a broken setup (reset stuck, a request that never comes, an over-strong assumption) makes every such assertion “pass”. Fix: cover the antecedent (<code>cover property (a);</code>) and look at the tool’s vacuity report."
+   ]
+  },
+  {
+   "q": "What is $onehot, $onehot0, $isunknown and $countones? Write an assertion with each.",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "VLSI Mentoring",
+   "url": "https://vlsimentoring.com/vlsi-interview-questions/domain/design-verification/assertions-sva?topic=basics",
+   "checked": "7 Dec 2026",
+   "scene": "Bit-vector functions",
+   "ans": [
+    "<code>$onehot(x)</code>: exactly one bit is 1 — <code>assert property (@(posedge clk) $onehot(state));</code> for a one-hot FSM.",
+    "<code>$onehot0(x)</code>: at most one bit is 1 — <code>$onehot0(gnt)</code> for an arbiter. <code>$isunknown(x)</code>: any bit is X or Z — <code>valid |-> !$isunknown(data)</code>. <code>$countones(x)</code>: number of 1 bits — <code>$countones(req) &lt;= 2</code>."
+   ]
+  },
+  {
+   "q": "Write an assertion: once a master asserts a valid request, the arbiter grants within 2 to 5 cycles.",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "VLSI Mentoring",
+   "url": "https://vlsimentoring.com/vlsi-interview-questions/domain/design-verification/assertions-sva?topic=basics",
+   "checked": "7 Dec 2026",
+   "scene": "Sequences and delays",
+   "ans": [
+    "<code>assert property (@(posedge clk) disable iff (!rst_n) $rose(req) |-> ##[2:5] gnt);</code>",
+    "Note this does not forbid a grant after 1 cycle. If “not before 2” matters: <code>$rose(req) |-> (!gnt)[*2] ##[1:4] gnt;</code> (no grant in cycles 0 and 1, then a grant in cycles 2 to 5)."
+   ]
+  },
+  {
+   "q": "What does bind do and why does it matter? Write a complete example.",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "VLSI Mentoring",
+   "url": "https://vlsimentoring.com/vlsi-interview-questions/domain/design-verification/assertions-sva?topic=basics",
+   "checked": "7 Dec 2026",
+   "scene": null,
+   "ans": [
+    "<code>bind</code> places a module (usually a checker full of assertions) inside every instance of a design module, without editing the RTL file.",
+    "<code>module fifo_props(input logic clk, rst_n, push, full); a_no_overflow: assert property (@(posedge clk) disable iff (!rst_n) full |-> !push); endmodule</code><br><code>bind fifo fifo_props u_props (.*);</code>",
+    "It keeps checkers separate and reusable, the designer’s file stays clean, and the same checker works in simulation and formal."
+   ]
+  },
+  {
+   "q": "What is cover property and how does it differ from a covergroup?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "VLSI Mentoring",
+   "url": "https://vlsimentoring.com/vlsi-interview-questions/domain/design-verification/assertions-sva?topic=basics",
+   "checked": "7 Dec 2026",
+   "scene": "What is an assertion?",
+   "ans": [
+    "<code>cover property</code> checks that a temporal behaviour happens, e.g. <code>cover property (req ##[1:3] gnt);</code>. In simulation it counts matches; in formal it asks the tool for a trace that reaches it.",
+    "A covergroup collects functional coverage of values (bins, crosses) sampled at an event. It is simulation-only; formal tools ignore covergroups."
+   ]
+  }
+ ],
+ "4": [
+  {
+   "q": "What do assert, assume and cover do in a formal tool?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "ChipVerify",
+   "url": "https://chipverify.com/formal-verification/formal-verification-interview-questions",
+   "checked": "7 Dec 2026",
+   "scene": "What goes in, what comes out",
+   "ans": [
+    "<b>assert</b>: prove this holds for every legal input sequence; if not, show a counterexample. <b>assume</b>: only consider inputs where this holds (it constrains the environment). <b>cover</b>: find one trace where this happens, proof that the scenario is reachable.",
+    "Same SVA syntax for all three; the keyword decides how the tool uses it."
+   ]
+  },
+  {
+   "q": "What is a counterexample?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "ChipVerify",
+   "url": "https://chipverify.com/formal-verification/formal-verification-interview-questions",
+   "checked": "7 Dec 2026",
+   "scene": "Run 1: look at the covers first",
+   "ans": [
+    "A waveform from reset to a cycle where an assertion fails, using only inputs the assumptions allow. Tools usually give the shortest one.",
+    "Every counterexample has one of three causes: a real RTL bug, a wrong assertion, or a missing assumption (the trace uses an input that can’t happen in the real system). Debug decides which."
+   ]
+  },
+  {
+   "q": "What is over-constraining, and how do you detect it?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "ChipVerify",
+   "url": "https://chipverify.com/formal-verification/formal-verification-interview-questions",
+   "checked": "7 Dec 2026",
+   "scene": "Step 3: a few assumptions",
+   "ans": [
+    "Assumptions that are too strong remove legal behaviour, so the tool never explores it and real bugs there are hidden. In the worst case assumptions contradict each other and every assertion “passes”.",
+    "Detect it with covers: a cover for a legal scenario that becomes unreachable is the alarm. Also review each assumption against the spec, use the tool’s conflict/vacuity checks, and where possible prove the assumptions as assertions on the block that drives those inputs."
+   ]
+  },
+  {
+   "q": "Your assertion passes but you suspect it is not really checking. How do you prove it is?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "VLSI Mentoring",
+   "url": "https://vlsimentoring.com/vlsi-interview-questions/domain/design-verification/assertions-sva?topic=basics",
+   "checked": "7 Dec 2026",
+   "scene": "Step 2: covers come first",
+   "ans": [
+    "Cover the antecedent and the interesting scenario (is the trigger reachable at all?). Check the vacuity report. Make sure reset releases and the signals are in the property’s cone of influence.",
+    "Then inject a bug: break the RTL or flip the assertion on purpose and check that the tool now fails it. If it still passes, something in the setup is wrong."
+   ]
+  },
+  {
+   "q": "Why does a formal run need reset assumptions?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "ChipVerify",
+   "url": "https://chipverify.com/formal-verification/formal-verification-interview-questions",
+   "checked": "7 Dec 2026",
+   "scene": "Step 5: clocks and resets",
+   "ans": [
+    "Without a defined reset the tool may start from any state, including states the real chip can never reach, and report false failures from them.",
+    "So you tell it how to reset (the reset signal, its polarity and length), and usually assume reset stays inactive afterwards. Get the polarity wrong and the design may sit in reset forever, so everything passes and nothing is checked: covers catch this."
+   ]
+  },
+  {
+   "q": "A proof does not converge. What are your options?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "VLSI Mentoring",
+   "url": "https://vlsimentoring.com/vlsi-interview-questions/domain/design-verification/assertions-sva?topic=formal",
+   "checked": "7 Dec 2026",
+   "scene": "FPV vs simulation: debug, trace length, size",
+   "ans": [
+    "Reduce the problem: black-box unrelated blocks, add cut points, abstract counters and memories, shrink parameters, case-split by mode. Help the engine: add helper assertions (invariants) that make induction succeed, try other engines.",
+    "Decompose with assume-guarantee. If none of this works, sign off a bounded proof with a justified depth (deeper than the design’s longest interesting latency and than your deepest cover) and say so clearly."
+   ]
+  },
+  {
+   "q": "Write the assumption set for formally verifying an arbiter. What is the risk in each?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "VLSI Mentoring",
+   "url": "https://vlsimentoring.com/vlsi-interview-questions/domain/design-verification/assertions-sva?topic=formal",
+   "checked": "7 Dec 2026",
+   "scene": "Step 3: a few assumptions",
+   "ans": [
+    "<code>req && !gnt |=> req</code> (a requester holds its request until granted) — risk: hides bugs if real masters can withdraw a request.",
+    "<code>gnt |=> !req</code> or <code>##[1:N]</code> (release after grant) — risk: too strict for multi-cycle transfers. <code>!rst_n |-> !req</code> (quiet during reset) — risk: hides reset bugs. A bound on how long requests stay high — risk: hides starvation.",
+    "For each one, write a cover that shows the legal cases still happen, and prove the assumption as an assertion on the masters’ side."
+   ]
+  },
+  {
+   "q": "How do you write an assertion so it works in both simulation and formal?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "VLSI Mentoring",
+   "url": "https://vlsimentoring.com/vlsi-interview-questions/domain/design-verification/assertions-sva?topic=formal",
+   "checked": "7 Dec 2026",
+   "scene": "Step 4: assertions",
+   "ans": [
+    "Use clocked concurrent assertions on design signals, with <code>disable iff</code> for reset. Avoid testbench-only things: class objects, <code>#</code> delays, <code>$display</code>-based checks, hierarchical references into the testbench.",
+    "Keep timing bounded where you can (unbounded liveness never finishes in simulation). Put the properties in a module attached with <code>bind</code>, and use a macro so the input rules are <code>assume</code> in formal and <code>assert</code> in simulation."
+   ]
+  },
+  {
+   "q": "What are black boxes and cut points?",
+   "company": null,
+   "role": null,
+   "year": null,
+   "source": "ChipVerify",
+   "url": "https://chipverify.com/formal-verification/formal-verification-interview-questions",
+   "checked": "7 Dec 2026",
+   "scene": "FPV vs simulation: debug, trace length, size",
+   "ans": [
+    "<b>Black box</b>: remove a whole sub-module; its outputs become free inputs that can take any value. <b>Cut point</b> (stopat): cut one internal signal and make it a free input.",
+    "Both shrink the problem. They over-approximate: a proof that passes is still valid, but a failure may be spurious (the free signal did something the real logic never would), so you may need assumptions on those signals."
+   ]
+  }
+ ]
+};
+
 /* ---------- Lessons (one tab each) ---------- */
 const LESSONS = [
   { id: 'lesson-1', n: 1, tab: 'Lesson 1 · Why formal', chapter: 'why formal verification matters',
@@ -6076,7 +6703,7 @@ function setLesson(i) {
   LI = i; SCENES = LESSONS[i].scenes; DRILL = LESSONS[i].drill; S = p.S; step = p.step;
   $('kicker').textContent = LESSONS[i].kicker; $('lessonTitle').textContent = LESSONS[i].title; $('lessonSub').textContent = LESSONS[i].sub;
   [...$('tabs').children].forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
-  buildNav(); buildDrill(); renderCaption();
+  buildNav(); buildDrill(); buildReal(); renderCaption();
   $('drillCount').textContent = '· ' + DRILL.length;
   if (step > 0 && step < SCENES[S].say.length) jump(step); else showUpTo(S, SCENES[S].say.length - 1);
   updateUI(); markCaption();
@@ -6100,16 +6727,51 @@ tabTimes();
 const lessonFromHash = () => LESSONS.findIndex(l => '#' + l.id === location.hash);
 { const h = lessonFromHash(), last = parseInt(store.get('fv-lesson'), 10); setLesson(h >= 0 ? h : (last >= 0 && last < LESSONS.length ? last : 0)); }
 window.addEventListener('hashchange', () => { const k = lessonFromHash(); if (k >= 0 && k !== LI) setLesson(k); });
-/* View switch: Lesson (player + scenes) or Interview drill (questions only) */
+/* Real interview questions (sourced from public pages; answers are ours) */
+function buildReal() {
+  const box = $('realCards'); box.replaceChildren();
+  const list = (window.REALQ || {})[LESSONS[LI].n] || [];
+  const esc = t => { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; };
+  list.forEach((r, i) => {
+    const c = document.createElement('article'); c.className = 'q';
+    const co = r.company ? `<span class="pill co">Asked at ${esc(r.company)}</span>` : '<span class="pill nc">Company not stated</span>';
+    const meta = [r.role, r.year].filter(Boolean).map(esc).join(' · ');
+    const sc = r.scene ? SCENES.findIndex(s => [].concat(r.scene).includes(s.title)) : -1;
+    c.innerHTML = `<div class="q-top">${co}<span class="qn">R${i + 1}</span></div>
+      ${meta ? `<div class="meta">${meta}</div>` : ''}
+      <h3></h3>
+      <div class="src">Source: <a target="_blank" rel="noopener noreferrer"></a> · checked ${esc(r.checked || '')}</div>
+      <div class="row">
+        <button class="btn hearQ" type="button">Hear question</button>
+        <button class="btn show" type="button" aria-expanded="false">Show answer</button>
+        <button class="btn hearA" type="button">Hear answer</button>
+        ${sc >= 0 ? '<button class="btn goS" type="button">Go to scene</button>' : ''}
+      </div>
+      <div class="ans" hidden>${r.ans.map(a => `<p>${a}</p>`).join('')}${sc >= 0 ? `<p class="meta">Taught in: ${esc(SCENES[sc].title)}</p>` : ''}</div>`;
+    c.querySelector('h3').textContent = r.q;
+    const a = c.querySelector('.src a'); a.href = r.url; a.textContent = r.source;
+    const ansEl = c.querySelector('.ans'), show = c.querySelector('.show');
+    c.querySelector('.hearQ').onclick = () => sayOnce(r.q);
+    c.querySelector('.hearA').onclick = () => { ansEl.hidden = false; show.textContent = 'Hide answer'; show.setAttribute('aria-expanded', 'true'); sayOnce(r.ans.map(plain).join(' ')); };
+    show.onclick = () => { ansEl.hidden = !ansEl.hidden; show.textContent = ansEl.hidden ? 'Show answer' : 'Hide answer'; show.setAttribute('aria-expanded', String(!ansEl.hidden)); };
+    if (sc >= 0) c.querySelector('.goS').onclick = () => { setView('lesson'); goScene(sc); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    box.appendChild(c);
+  });
+  const named = list.filter(r => r.company).length;
+  $('realCount').textContent = '· ' + list.length;
+  $('realNote').textContent = list.length ? `${list.length} question${list.length === 1 ? '' : 's'} · ${named} with a named company` : 'No sourced questions for this lesson yet';
+}
+/* View switch: Lesson (player + scenes), Interview drill, or Real interview questions */
 function setView(v) {
-  if (v === 'drill' && playing) pause();
+  if (v !== 'lesson' && playing) pause();
   document.body.dataset.view = v;
   document.querySelector('main.layout').hidden = v !== 'lesson';
-  document.querySelector('section.drill').hidden = v !== 'drill';
+  document.querySelector('section.drill:not(.realq)').hidden = v !== 'drill';
+  document.querySelector('section.realq').hidden = v !== 'real';
   [...$('views').children].forEach(b => { const on = b.dataset.v === v; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   store.set('fv-view', v);
 }
 [...$('views').children].forEach(b => { b.onclick = () => { setView(b.dataset.v); b.blur(); }; });
-setView(store.get('fv-view') === 'drill' ? 'drill' : 'lesson');
+{ const v = store.get('fv-view'); setView(v === 'drill' || v === 'real' ? v : 'lesson'); }
 })();
 </script>
