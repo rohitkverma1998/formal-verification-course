@@ -23,12 +23,17 @@ CASES = [
     ("fifo8_bug",         "fifo8",  ["--bound", "20"],                 ["BUG"],        "full_ptrs_meet", "L2 S13"),
     ("fifo8_induction",   "fifo8",  ["--k-induction", "--bound", "2"], [],             None, "L2 S14"),
     ("fifo8_helper",      "fifo8",  ["--k-induction", "--bound", "2"], ["HELPER"],     None, "L2 S14"),
-    ("arb2_bmc",          "arb2",   ["--bound", "10"],                 [],             None, "L3 S15"),
-    ("arb2_induction",    "arb2",   ["--k-induction", "--bound", "2"], [],             None, "L3 S15"),
-    ("arb2_same_cycle",   "arb2",   ["--bound", "10"],                 ["SAME_CYCLE"], "gnt0_same_cycle", "L3 S10"),
-    ("arb2_no_disable",   "arb2",   ["--bound", "10"],                 ["NO_DISABLE"], "gnt0_no_disable", "L3 S12"),
+    ("arb2_bmc",          "arb2",   ["--bound", "10"],                 [],             None, "L3 S18"),
+    ("arb2_induction",    "arb2",   ["--k-induction", "--bound", "2"], [],             None, "L3 S18"),
+    ("arb2_defaults",     "arb2",   ["--bound", "10"],                 ["DEFAULTS"],   None, "L3 S5"),
+    ("arb2_same_cycle",   "arb2",   ["--bound", "10"],                 ["SAME_CYCLE"], "gnt0_same_cycle", "L3 S12"),
+    ("arb2_no_disable",   "arb2",   ["--bound", "10"],                 ["NO_DISABLE"], "gnt0_no_disable", "L3 S14"),
     ("arb2_plan",         "arb2",   ["--bound", "20"],                 ["PLAN"],
-     ["REQ[0].plan_2_gnt_needs_req", "REQ[0].plan_3_within_4"], "L3 S15"),
+     ["REQ[0].plan_2_gnt_needs_req", "REQ[0].plan_3_within_4"], "L3 S18"),
+    # Lesson 3, the challenge of constants: a delay taken from a signal does not compile; a generate loop does
+    ("dly_var_delay",     "dly",    ["--bound", "10"],                 ["VAR_DELAY"],  None, "L3 S16"),
+    ("dly_generate",      "dly",    ["--bound", "10"],                 [],             None, "L3 S16"),
+    ("dly_bug",           "dly",    ["--bound", "10"],                 ["BUG"],        "DEL[1].good_delay", "L3 S16"),
     # Lesson 4: bringing up FPV on the unlock block, one run per debug round (covers get a trace too)
     ("unlock_run1",       "unlock", ["--bound", "10"], ["TYPO", "LOOSE", "NO_TM_ASSUME"], ["unlocked_c", "only_w0"], "L4 run 1"),
     ("unlock_run2",       "unlock", ["--bound", "10"], ["TYPO", "LOOSE"], ["unlocked_c", "right_key_unlocks"], "L4 run 2"),
@@ -128,6 +133,9 @@ def main():
         start = len(lines)
         cmd, text, secs = ebmc(design, opts, defines)
         st = statuses(text)
+        if not st and "CONVERSION ERROR" in text:       # the tool refused the source: keep its message
+            err = next((l.strip() for l in text.splitlines() if l.startswith("file ")), "CONVERSION ERROR")
+            st = {"(does not compile)": err.split(": ", 1)[-1]}
         entry = {"case": name, "scene": where, "command": " ".join(["ebmc"] + cmd[1:]),
                  "seconds": round(secs, 2), "results": st}
         lines.append(f"== {name}  ({where}, {secs:.1f} s)\n   {entry['command']}")

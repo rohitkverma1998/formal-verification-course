@@ -1834,6 +1834,8 @@ const L2_SCENES = [
     `If the outputs ever differ, the tool reports the exact sequence of inputs that led there. Here they match on cycles zero and one, and differ on cycle two. That sequence is called a counterexample trace, and it is your bug report.`,
     `This checker only looks at the outputs. That is called a black box checker, because it treats each design as a closed box.`,
     `A white box checker also peeks at internal signals inside the implementation. It can catch problems earlier and more directly. But it depends on internal details, so it breaks when the inside of the design changes, even if the outputs are still correct.`,
+    `So far the checker asked for an exact match: the same outputs on every cycle. That is called equivalence, and it is a check in both directions. Every behavior of the implementation is allowed by the spec, and every behavior the spec describes is produced by the implementation.`,
+    `Often you only need one direction. Say the spec promises just this: out is one only when in is one. An implementation where out equals in and enable never breaks that promise, so the implementation implies the spec, and the check passes. The reverse is not true, because the spec also allows out to be one with enable at zero, which this implementation never does. Checking properties is this one way check. Equivalence needs both directions.`,
     `Once two pieces are proven equivalent, you can reuse that result: swap in the simpler one and focus on the rest of the design. Splitting a big problem into smaller proven pieces like this is called divide and conquer, and it lets formal handle much larger designs.`
   ],
   draw(r) {
@@ -1863,12 +1865,20 @@ const L2_SCENES = [
     T(wb, 60, 430, 'White box: also checks internal signals (n1).', 'tb', 17);
     T(wb, 60, 456, 'Sees more, finds bugs sooner, but breaks when the insides change.', 'tmuted', 16);
     const dc = rvG(r); R(dc, 60, 482, 840, 44, 'box', 22); T(dc, 480, 510, 'Prove A ≡ B once, swap in the simpler one, verify the rest: divide and conquer', 'td', 17, { 'text-anchor': 'middle' });
-    steps(Array.from({ length: 9 }, (_, k) => [[k]]), f => {
+    const eq = rvG(r); R(eq, 60, 400, 840, 96, 'box', 10);
+    T(eq, 84, 434, 'equivalence:   A ⇔ B   =   B ⇒ A   and   A ⇒ B', 'td acc', 18);
+    T(eq, 84, 468, 'both directions: the same outputs, on every cycle, for every input', 'tb', 16);
+    const oneway = rvG(r); R(oneway, 60, 392, 840, 136, 'box', 10);
+    T(oneway, 84, 420, 'spec A:  out = 1 only when in = 1        impl B:  out = in && en', 'tm', 15, { style: 'white-space:pre' });
+    T(oneway, 84, 452, 'B ⇒ A  ✓   B never breaks the promise  →  a property check passes', 'tb pass', 16);
+    T(oneway, 84, 482, 'A ⇒ B  ✗   A also allows out = 1 with en = 0, which B never does', 'tb fail', 16);
+    T(oneway, 84, 512, 'checking properties = ONE direction (B ⇒ A)  ·  equivalence = BOTH', 'td', 16);
+    steps(Array.from({ length: 11 }, (_, k) => [[k]]), f => {
       vis(def.g, f === 0); vis(A, f >= 1); vis(B, f >= 2); vis(inp, f >= 3); vis(chk, f >= 4);
       verdict.textContent = f === 4 ? 'match: pass ✓' : f === 5 ? 'differ ✗' : '';
       verdict.setAttribute('class', f === 4 ? 'tb pass' : 'tb fail');
       bBox.setAttribute('style', f === 5 ? 'stroke: var(--fail); stroke-width: 2.5' : '');
-      vis(tr, f === 5); vis(bb, f === 6); vis(wb, f >= 7); vis(dc, f >= 8);
+      vis(tr, f === 5); vis(bb, f === 6); vis(wb, f === 7); vis(eq, f === 8); vis(oneway, f === 9); vis(dc, f >= 10);
     });
   }
 },
@@ -2838,6 +2848,10 @@ const L2_DRILL = [
   ['Basic', 'What is the difference between a black-box and a white-box checker?',
    ['A <b>black-box</b> checker compares only the outputs of the models. It sees less, but it does not break when internal details change, so maintenance is cheap.',
     'A <b>white-box</b> checker also observes internal signals and state. It can catch problems earlier and closer to the cause, but it must be updated when the implementation changes.']],
+  ['Core', 'Checking that a design meets its spec versus checking that two designs are equivalent: what is the difference?',
+   ['<b>Equivalence</b> is a check in <b>both</b> directions: the implementation and the spec produce the same outputs on every cycle for every input (A ⇔ B). It is used, for example, to compare RTL with its netlist.',
+    'Meeting a spec only needs <b>one</b> direction: the implementation <b>implies</b> the spec (B ⇒ A), so it never does anything the spec forbids. The spec may allow more behaviors than the design uses.',
+    'Example: spec “out is 1 only when in is 1”, implementation <code>out = in &amp;&amp; en</code>. B ⇒ A holds, so the property check passes; A ⇒ B fails, because the spec allows <code>out = 1</code> with <code>en = 0</code>. Property checking (FPV) is the one-way check; equivalence checking (FEV) needs both.']],
   ['Core', 'What does a cut point (JasperGold stopat) do, and what is the risk?',
    ['<code>stopat sig</code> cuts the signal from its driving logic, so the tool treats it as a free input that can take any value each cycle. Example: <code>stopat tcache.lru_state</code> frees the cache’s replacement state.',
     'Benefit: the logic behind the cut disappears from the proof, so engines converge faster.',
@@ -2933,7 +2947,7 @@ const L3_SCENES = [
     `Run it with grant zero equal to one and grant one equal to zero. Not both are one, so the check is true, and nothing is printed.`,
     `Now a problem. When several signals change in the same instant of simulation time, always comb can run more than once before the values settle. Here grant one rises first and grant zero falls a moment later. In between, both are one, the assertion runs, and it fails, even though the final values are fine. This false failure is caused by a glitch.`,
     `The fix is a deferred assertion. Write assert final instead of plain assert. A deferred assertion waits until the end of that instant, when everything has settled, and checks only the final values. The glitch can no longer cause a failure. An older form, assert pound zero, works in a similar way.`,
-    `Immediate assertions have one big limit: no clock, and no notion of time. They only see values right now. They cannot say: this happens, and two cycles later that happens. For that we need concurrent assertions, the next scene.`,
+    `Immediate assertions have one big limit: no clock, and no notion of time. They only see values right now. They cannot say: this happens, and two cycles later that happens. For that we need concurrent assertions, which are coming up very soon.`,
     `In real projects, immediate assertions are rare. Teams often keep wrappers for them in a shared macro file, but most design rules need clocks and time, so almost every property you will meet is a concurrent assertion. In our demo design, every property after this scene is concurrent.`,
     `So, if you do need a check inside procedural code, use the deferred form, assert final. For most design rules, and for almost all formal work, concurrent assertions are the norm.`
   ],
@@ -2958,7 +2972,7 @@ const L3_SCENES = [
     const fin = rvG(r); R(fin, 520, 132, 380, 160, 'box', 10);
     T(fin, 540, 160, 'assert final', 'td acc', 17); T(fin, 540, 192, 'waits to the end of the instant', 'tb', 15);
     T(fin, 540, 220, 'checks only the settled values:', 'tb', 15); T(fin, 540, 250, 'gnt0 = 0, gnt1 = 1', 'tm', 15); T(fin, 540, 278, '✓ no false failure', 'td pass', 15);
-    const lim = chipEl(r, 60, 318, 840, 46, 'no clock, no time: cannot say “… and 2 cycles later …”  →  concurrent assertions (next)', 'tb', 16);
+    const lim = chipEl(r, 60, 318, 840, 46, 'no clock, no time: cannot say “… and 2 cycles later …”  →  concurrent assertions (coming up)', 'tb', 16);
     const mac = rvG(r); R(mac, 60, 380, 840, 96, 'box', 10);
     T(mac, 80, 404, 'in real projects', 'tmuted', 13);
     T(mac, 80, 432, 'immediate assertions:  rare (inside procedural code only)', 'tm', 15);
@@ -2970,6 +2984,50 @@ const L3_SCENES = [
       vis(code1, f >= 2 && f <= 4); vis(code2, f >= 5); vis(hl, f === 5);
       vis(ok1, f === 3); vis(gl, f === 4); vis(fin, f >= 5);
       vis(lim.g, f >= 6); tone(lim, f === 6 ? 'acc' : ''); vis(mac, f >= 7); vis(rec.g, f >= 8); tone(rec, f === 8 ? 'ok' : '');
+    });
+  }
+},
+{
+  title: 'Where to put an immediate assertion',
+  say: [
+    `One more trap with immediate assertions: where you put the line. An immediate assertion checks the values its signals hold at the moment that line runs. Inside a procedural block, that can be different from the values the signals end up with when the block finishes.`,
+    `Look at this always comb block from the demo arbiter. First it clears the grant vector, called gnt, to zero. Next comes the assertion: assert final, onehot zero of gnt, which means at most one grant. Only after that does it compute the real grant, with a function called f compute grant.`,
+    `Follow the order. When the assertion line runs, gnt was just set to zero. Zero has no bits set, so onehot zero is true, and the check passes. It passes every single time. Even if the grant function is broken and turns on both grants, this assertion can never catch it.`,
+    `The fix is simple: move the assertion to the end of the block, after the last line that assigns gnt. Now it checks the final grant. If the function turns on both grants, gnt is one one, onehot zero is false, and the assertion fails, exactly as it should.`,
+    `Note that assert final does not save you here. It waits for the glitches between blocks to settle, but it still reads the values at its own line. So the rule is: put an immediate assertion after the code that computes the signals it checks, usually at the very end of the block.`,
+    `Concurrent assertions do not have this trap. They sit outside procedural code, and read the sampled values at the clock edge, after everything has settled. That is one more reason they are the norm.`
+  ],
+  draw(r) {
+    on(0, head(r, 'IMMEDIATE ASSERTIONS', 'Where to put an immediate assertion', 32));
+    const intro = chipEl(r, 60, 150, 840, 56, 'an immediate assertion checks the values AT ITS LINE, not at the end of the block', 'td', 18);
+    const introT = rvG(r); T(introT, 480, 250, 'inside always_comb, a signal can be assigned several times before the block ends', 'tb', 17, { 'text-anchor': 'middle' });
+    const BAD = ['always_comb begin', "  gnt = 2'b00;", '  no_conflict: assert final ($onehot0(gnt));', '  if (|req)', '    gnt = f_compute_grant(req);', 'end'];
+    const GOOD = ['always_comb begin', "  gnt = 2'b00;", '  if (|req)', '    gnt = f_compute_grant(req);', '  no_conflict: assert final ($onehot0(gnt));', 'end'];
+    const LH = 14 * 1.45, rowY = (y, k) => y + 22 + LH * (k + 1);
+    const bad = rvG(r); codeBox(bad, 60, 124, 420, 'too early · demo arbiter', BAD, 14).classList.add('on');
+    const badHl = rvG(r); R(badHl, 66, rowY(124, 2) - 15, 408, 21, 'hlbox', 5).setAttribute('style', 'stroke: var(--fail); stroke-width: 2.5');
+    const good = rvG(r); codeBox(good, 500, 124, 400, 'at the end · demo arbiter', GOOD, 14).classList.add('on');
+    const goodHl = rvG(r); R(goodHl, 506, rowY(124, 4) - 15, 388, 21, 'hlbox', 5).setAttribute('style', 'stroke: var(--pass); stroke-width: 2.5');
+    const order = rvG(r); R(order, 500, 124, 400, 152, 'box', 10);
+    T(order, 520, 154, 'the order things happen', 'tmuted', 13);
+    T(order, 520, 184, "1.  gnt = 00", 'tm', 15); T(order, 520, 212, '2.  the check runs: it sees gnt = 00', 'tm acc', 15); T(order, 520, 240, '3.  the real grant is computed: too late', 'tm', 15);
+    const never = rvG(r); R(never, 60, 300, 840, 120, 'box', 10);
+    T(never, 84, 334, "$onehot0(2'b00) = 1   →   passes, every time", 'tm', 17);
+    T(never, 84, 368, "a broken f_compute_grant returns 2'b11   →   still passes", 'tm fail', 17);
+    T(never, 84, 402, 'this assertion can never fail: it checks nothing', 'td fail', 17);
+    const fixT = rvG(r); R(fixT, 60, 300, 840, 120, 'box', 10);
+    T(fixT, 84, 334, 'the check now runs after the last assignment to gnt', 'tb', 17);
+    T(fixT, 84, 368, "a broken f_compute_grant returns 2'b11   →   $onehot0 = 0", 'tm', 17);
+    T(fixT, 84, 402, '✗ the assertion fails: the bug is caught', 'td pass', 17);
+    const fin = chipEl(r, 60, 300, 840, 52, 'assert final waits for glitches to settle, but still reads the values at ITS OWN line', 'tb', 16);
+    const rule = chipEl(r, 60, 368, 840, 52, 'rule: put it AFTER the code that computes its signals, usually at the end of the block', 'td', 16);
+    const conc = chipEl(r, 60, 440, 840, 52, 'concurrent assertions: outside procedural code, sampled at the clock edge  →  no such trap', 'tb', 16);
+    steps(Array.from({ length: 6 }, (_, k) => [[k]]), f => {
+      vis(intro.g, f === 0); tone(intro, f === 0 ? 'acc' : ''); vis(introT, f === 0);
+      vis(bad, f >= 1); vis(badHl, f >= 1 && f <= 2); vis(order, f >= 1 && f <= 2); vis(never, f === 2);
+      vis(good, f >= 3); vis(goodHl, f >= 3); vis(fixT, f === 3);
+      vis(fin.g, f >= 4); vis(rule.g, f >= 4); tone(rule, f >= 4 ? 'ok' : '');
+      vis(conc.g, f === 5); tone(conc, f === 5 ? 'acc' : '');
     });
   }
 },
@@ -3026,6 +3084,108 @@ const L3_SCENES = [
       vis(wv, f >= 2); vis(edges, f >= 2); vis(samp, f === 3 || f === 4); vis(ff.g, f === 4);
       res.forEach((g, k) => vis(g, (k === 0 && f >= 7) || ((k === 1 || k === 2) && f >= 5) || (k >= 3 && f >= 6)));
       vis(failBar, f === 6 || f === 7); vis(failLab, f === 6); vis(rstBand, f === 7); vis(sum.g, f === 8); tone(sum, f === 8 ? 'ok' : '');
+    });
+  }
+},
+{
+  title: 'Clock edges and default clocking',
+  say: [
+    `The clock you give a concurrent assertion decides which values it samples, so choose it with care. Here are three things that can go wrong, and then one handy shortcut.`,
+    `First, the edge. At posedge clk means: sample once per cycle, at the rising edge. If you forget the word posedge and write just at clk, the assertion samples at every change of clk, rising and falling. It now checks every half cycle, not every cycle.`,
+    `Look at this made up trace. A signal called err goes high in the middle of a cycle, and drops again before the next rising edge. The rising edge version never samples it, which is right for flip flop logic, because no flip flop ever captures it. The any edge version samples it at the falling edge, and fails. For a latch based design that may be what you want, but usually you meant posedge.`,
+    `Second, the speed of the clock. Suppose you pass a slower clock, called clk four, that ticks once every four cycles of the fast clock. Now the assertion only looks at every fourth cycle. Here err is high for one fast cycle, between two slow edges. The fast clock samples it. The slow clock never sees it.`,
+    `Third, counting. Delays like double hash two, and functions like past, count edges of the assertion's own clock. On the fast clock, double hash two is two cycles. On clk four, double hash two is eight fast cycles. The same text means a different amount of time. So always use the clock that the logic you are checking really runs on.`,
+    `Now the shortcut. Writing at posedge clk, disable iff rst, on every single assertion is long, and it is easy to forget it once. Here are two arbiter rules, written the long way.`,
+    `SVA lets you set them once per module. Default clocking, at posedge clk, end clocking, sets the clock. Default disable iff rst sets the reset. Every concurrent assertion in that module then uses them, unless it names its own clock or its own reset.`,
+    `So these two short assertions behave exactly like the long ones above them. Many teams put the two default lines at the top of every property module, so the assertions stay short, and a missing clock or reset cannot slip in.`,
+    `We checked this on the real tool. With the two default lines added to the demo arbiter's property module, E B M C proves both short assertions, exactly like the long ones.`,
+    `To sum up: write posedge, use the clock the logic really runs on, remember that delays count that clock's edges, and set a default clock and reset once per module.`
+  ],
+  draw(r) {
+    on(0, head(r, 'CLOCKING', 'Clock edges and default clocking', 32));
+    const intro = rvG(r);
+    [['1', 'the edge', '@(posedge clk)  vs  @(clk)'], ['2', 'the speed', 'a slower clock can miss a pulse'], ['3', 'counting', '##2 and $past count THIS clock’s edges'], ['+', 'a shortcut', 'default clocking · default disable iff']].forEach(([n, a, b], i) => {
+      const y = 140 + i * 84; R(intro, 160, y, 640, 66, 'chip', 10);
+      el('circle', { cx: 196, cy: y + 33, r: 16, cls: 'node' }, intro); T(intro, 196, y + 39, n, 'td acc', 16, { 'text-anchor': 'middle' });
+      T(intro, 228, y + 28, a, 'td', 18); T(intro, 228, y + 52, b, 'tm', 15);
+    });
+    // a digital waveform from a start level and a list of toggle x positions
+    const wave = (g, y, x0, x1, start, toggles, cls) => {
+      let lv = start, d = `M${x0} ${lv ? y - 14 : y + 6}`;
+      toggles.forEach(x => { d += ` L${x} ${lv ? y - 14 : y + 6}`; lv = !lv; d += ` L${x} ${lv ? y - 14 : y + 6}`; });
+      d += ` L${x1} ${lv ? y - 14 : y + 6}`;
+      return el('path', { d, cls: 'line', style: 'stroke-width: 2' + (cls ? '; stroke: var(--accent)' : '') }, g);
+    };
+    // page: @(posedge clk) vs @(clk)
+    const code1 = rvG(r);
+    R(code1, 60, 124, 840, 76, 'chip', 8);
+    T(code1, 76, 152, 'a1: assert property (@(posedge clk) !err);   // samples once per cycle', 'tm', 14.5, { style: 'white-space:pre' });
+    T(code1, 76, 182, 'a2: assert property (@(clk) !err);           // posedge forgotten: samples on BOTH edges', 'tm fail', 14.5, { style: 'white-space:pre' });
+    const W0 = 200, HC = 64, POS = [0, 1, 2, 3, 4, 5].map(k => W0 + 128 * k), NEG = [0, 1, 2, 3, 4].map(k => W0 + 64 + 128 * k);
+    const w1 = rvG(r);
+    T(w1, 180, 286, 'clk', 'tm', 14, { 'text-anchor': 'end' }); T(w1, 180, 346, 'err', 'tm', 14, { 'text-anchor': 'end' });
+    wave(w1, 284, W0, 840, 1, [...NEG, ...POS.slice(1)].sort((a, b) => a - b));
+    wave(w1, 344, W0, 840, 0, [488, 552], true);
+    [...POS, ...NEG].forEach(x => L(w1, x, 252, x, 360, 'edge', { style: 'stroke-dasharray: 2 5; opacity: .5' }));
+    T(w1, 900, 102, 'made-up trace', 'tmuted', 13, { 'text-anchor': 'end' });
+    const r1 = rvG(r);
+    T(r1, 180, 404, 'a1', 'tm', 14, { 'text-anchor': 'end' }); T(r1, 180, 444, 'a2', 'tm', 14, { 'text-anchor': 'end' });
+    POS.slice(0, 5).forEach(x => T(r1, x, 408, '✓', 'td pass', 17, { 'text-anchor': 'middle' }));
+    [...POS.slice(0, 5), ...NEG].forEach(x => T(r1, x, 448, x === 520 ? '✗' : '✓', x === 520 ? 'td fail' : 'td pass', 17, { 'text-anchor': 'middle' }));
+    const r1n = rvG(r);
+    T(r1n, 60, 492, 'a1: rising edges never see err  →  right for flip-flop logic', 'tb pass', 15);
+    T(r1n, 60, 518, 'a2: the falling edge in the middle samples err = 1  →  fails (usually you meant posedge)', 'tb fail', 15);
+    // page: a slower clock
+    const F0 = 220, FC = 40, fastPos = Array.from({ length: 16 }, (_, k) => F0 + FC * k);
+    const w2 = rvG(r);
+    [['clk', 194], ['clk4', 254], ['err', 314]].forEach(([n, y]) => T(w2, 200, y + 2, n, 'tm', 14, { 'text-anchor': 'end' }));
+    wave(w2, 194, F0, 860, 1, fastPos.flatMap((x, k) => k ? [x - 20, x] : []).concat([860 - 20]).sort((a, b) => a - b));
+    wave(w2, 254, F0, 860, 1, [300, 380, 460, 540, 620, 700, 780]);
+    wave(w2, 314, F0, 860, 0, [425, 465], true);
+    const slowE = [220, 380, 540, 700];
+    fastPos.forEach(x => L(w2, x, 168, x, 330, 'edge', { style: 'stroke-dasharray: 2 6; opacity: .35' }));
+    slowE.forEach(x => L(w2, x, 168, x, 330, 'edge', { style: 'stroke-width: 2; opacity: .8' }));
+    const m2 = rvG(r);
+    el('circle', { cx: 460, cy: 300, r: 8, style: 'fill: none; stroke: var(--pass); stroke-width: 2.5' }, m2);
+    T(m2, 60, 380, '@(posedge clk)   samples err = 1 at the fast edge  →  sees the pulse ✓', 'tb pass', 16);
+    T(m2, 60, 412, '@(posedge clk4)  samples only at the heavy lines (every 4th cycle)  →  never sees it ✗', 'tb fail', 16);
+    const m3 = rvG(r);
+    R(m3, 380, 344, 80, 14, 'chip', 6).setAttribute('style', 'fill: var(--accent-wash, rgba(255,160,60,.25)); stroke: var(--accent)');
+    T(m3, 470, 356, '##2 on clk = 2 cycles', 'tb acc', 14);
+    R(m3, 380, 372, 320, 14, 'chip', 6).setAttribute('style', 'fill: var(--fail-wash); stroke: var(--fail)');
+    T(m3, 710, 384, '##2 on clk4 = 8 cycles', 'tb fail', 14);
+    T(m3, 60, 430, 'delays (##n) and $past(x, n) count edges of the assertion’s OWN clock', 'tb', 16);
+    T(m3, 60, 462, 'use the clock that the logic you check really runs on', 'td', 17);
+    // page: defaults
+    const longB = rvG(r); codeBox(longB, 60, 124, 840, 'the long way · demo arbiter (arb2_props.sv)', [
+      'arb_gnt_onehot:  assert property (@(posedge clk) disable iff (rst)  |gnt |-> $onehot(gnt));',
+      'arb_no_spurious: assert property (@(posedge clk) disable iff (rst)  |gnt |-> $past(|req));'], 14).classList.add('on');
+    const longHl = rvG(r);
+    [0, 1].forEach(k => R(longHl, 356, 124 + 22 + 20.3 * (k + 1) - 15, 277, 21, 'hlbox', 5));
+    const longN = rvG(r); T(longN, 480, 226, 'the same clock and reset, typed on every line', 'tb acc', 15, { 'text-anchor': 'middle' });
+    const defB = rvG(r); codeBox(defB, 60, 246, 840, 'set once, at the top of the property module', [
+      'default clocking @(posedge clk); endclocking', 'default disable iff (rst);'], 15).classList.add('on');
+    const defN = rvG(r); T(defN, 480, 344, 'used by every concurrent assertion in this module, unless it names its own clock or reset', 'tb', 15, { 'text-anchor': 'middle' });
+    const shortB = rvG(r); codeBox(shortB, 60, 366, 840, 'the same two rules, short', [
+      'arb_gnt_onehot_short:  assert property (|gnt |-> $onehot(gnt));',
+      'arb_no_spurious_short: assert property (|gnt |-> $past(|req));'], 15).classList.add('on');
+    const shortN = rvG(r); T(shortN, 480, 470, '= exactly the long ones above  ·  short, and no clock or reset can be forgotten', 'td pass', 15, { 'text-anchor': 'middle' });
+    const run = runBox(r, 60, 124, 840, 'ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --bound 10 -D DEFAULTS',
+      [['arb_gnt_onehot          long form', 'PROVED up to bound 10'], ['arb_no_spurious         long form', 'PROVED up to bound 10'],
+       ['arb_gnt_onehot_short    default clock + reset', 'PROVED up to bound 10'], ['arb_no_spurious_short   default clock + reset', 'PROVED up to bound 10']]);
+    const runN = rvG(r); T(runN, 480, 330, '-D DEFAULTS turns on the two default lines and the two short rules', 'tmuted', 14, { 'text-anchor': 'middle' });
+    T(runN, 480, 372, 'short and long: the same result', 'td pass', 18, { 'text-anchor': 'middle' });
+    const sum = rvG(r);
+    [['write @(posedge clk)', 'not @(clk), unless you really mean both edges'], ['use the clock the logic runs on', 'a slower clock can miss short pulses'],
+     ['##n and $past count that clock’s edges', 'the same text, different time on another clock'], ['default clocking + default disable iff', 'set once per module, keep assertions short']].forEach(([a, b], i) => {
+      const y = 134 + i * 92; R(sum, 60, y, 840, 74, 'chip', 10); T(sum, 84, y + 32, a, 'td', 18); T(sum, 84, y + 58, b, 'tb', 15); });
+    steps(Array.from({ length: 10 }, (_, k) => [[k]]), f => {
+      vis(intro, f === 0);
+      vis(code1, f === 1 || f === 2); vis(w1, f === 2); vis(r1, f === 2); vis(r1n, f === 2);
+      vis(w2, f === 3 || f === 4); vis(m2, f === 3); vis(m3, f === 4);
+      vis(longB, f >= 5 && f <= 7); vis(longHl, f === 5); vis(longN, f === 5);
+      vis(defB, f === 6 || f === 7); vis(defN, f === 6); vis(shortB, f === 7); vis(shortN, f === 7);
+      vis(run.g, f === 8); vis(runN, f === 8); vis(sum, f === 9);
     });
   }
 },
@@ -3840,6 +4000,88 @@ const L3_SCENES = [
   }
 },
 {
+  title: 'Variable delays: the challenge of constants',
+  say: [
+    `Here is a rule that surprises many people. In SVA, the numbers inside delays and repetitions must be constants: values the compiler knows before the design ever runs. Double hash three is fine. Double hash N, where N is a parameter, is fine too. But a delay taken from a signal is not allowed.`,
+    `Why does this matter? Take another small block from our demo design, called d l y, a delay line. It repeats its input, called in, on its output, called out, after a number of cycles set by a two bit input called delay, from zero to three. In a real chip, delay would come from a control register.`,
+    `The natural first try is: in implies, double hash delay, out. It reads perfectly. But delay is a signal, so its value is not known when the tool builds the checker, and the tool cannot know how many cycles to wait.`,
+    `We gave it to E B M C, the free formal tool. It stops before checking anything, with the message: expected constant expression, but got delay. Most commercial tools reject it in the same way.`,
+    `The fix is a generate loop. Loop i from zero to three. For each i, write one assertion: in, and delay equal to i, implies double hash i, out. The loop is unrolled when the design is built, so inside each copy, i is a constant, and each copy is a legal assertion.`,
+    `So instead of one assertion we get four, named D E L zero to D E L three, one for each possible delay. At any moment, only the copy whose i matches the current delay can fire. In the other three, the antecedent is false, so they pass vacuously.`,
+    `One more piece. We assume that delay stays steady, outside reset, just as a control register would while the block is busy. Without that, delay could change in the middle of a check, and the rule would not make sense.`,
+    `And a true story from building this example. Our first assumption had no disable iff. At the very first clock edge, stable compares delay with a default value of zero, so the assumption quietly forced delay to be zero forever. A cover on delay equal to one came back unreachable, and that is how we caught it. Always cover the cases you expect to happen.`,
+    `Now the real run. With the generate loop and the fixed assumption, E B M C proves all four copies, up to a bound of ten cycles.`,
+    `To be sure the checks have teeth, we planted a bug: the output reads one stage too far down its shift register, so the data comes out one cycle late. Now D E L one, two and three are refuted. The shortest counterexample is tiny: delay is one, in is one at cycle one, but at cycle two, out is still zero.`,
+    `So: delays and repetition counts must be constants. When the number really comes from a signal, use a generate loop with one assertion per possible value, and keep the value steady with an assumption.`
+  ],
+  draw(r) {
+    on(0, head(r, 'CONSTANTS', 'Variable delays: the challenge of constants', 30));
+    const rule = rvG(r);
+    R(rule, 60, 130, 840, 60, 'chip', 10); T(rule, 480, 168, 'delays (##n) and repetition counts ([*n]) must be CONSTANTS', 'td', 19, { 'text-anchor': 'middle' });
+    [['req ##3 gnt', 'a number', '✓', 'pass'], ['req ##N gnt', 'N is a parameter', '✓', 'pass'], ['req ##delay gnt', 'delay is a signal', '✗', 'fail']].forEach(([c, n, m, k], i) => {
+      const y = 220 + i * 76; R(rule, 160, y, 640, 60, 'box', 10);
+      T(rule, 190, y + 38, c, 'tm', 18); T(rule, 520, y + 38, n, 'tb', 16); T(rule, 760, y + 40, m, 'td ' + k, 24, { 'text-anchor': 'middle' }); });
+    const blk = rvG(r);
+    R(blk, 340, 150, 280, 150, 'box', 12); T(blk, 480, 196, 'dly', 'td', 24, { 'text-anchor': 'middle' }); T(blk, 480, 226, 'a delay line', 'tmuted', 15, { 'text-anchor': 'middle' });
+    T(blk, 480, 258, 'out = in, delayed', 'tm', 15, { 'text-anchor': 'middle' }); T(blk, 480, 280, 'by delay cycles', 'tm', 15, { 'text-anchor': 'middle' });
+    arrow(blk, 200, 190, 336, 190, 0, 4); T(blk, 190, 196, 'in', 'tm', 17, { 'text-anchor': 'end' });
+    arrow(blk, 200, 262, 336, 262, 0, 4); T(blk, 190, 268, 'delay[1:0]', 'tm', 17, { 'text-anchor': 'end' });
+    arrow(blk, 624, 226, 760, 226, 0, 4); T(blk, 770, 232, 'out', 'tm', 17);
+    T(blk, 480, 350, 'delay = 0, 1, 2 or 3, set by a control register', 'tb', 17, { 'text-anchor': 'middle' });
+    T(blk, 480, 380, 'demo design · examples/dly (made up for this lesson)', 'tmuted', 14, { 'text-anchor': 'middle' });
+    const bad = rvG(r); codeBox(bad, 60, 124, 840, 'first try · dly_props.sv  (-D VAR_DELAY)', [
+      'bad_delay: assert property (@(posedge clk) disable iff (rst) in |-> ##delay out);'], 15).classList.add('on');
+    const badHl = rvG(r); R(badHl, 682, 124 + 22 + 21.75 - 16, 71, 22, 'hlbox', 5).setAttribute('style', 'stroke: var(--fail); stroke-width: 2.5');
+    const badN = rvG(r); T(badN, 480, 236, 'delay is a signal: its value is not known when the checker is built', 'tb', 17, { 'text-anchor': 'middle' });
+    T(badN, 480, 266, '→ how many cycles should ##delay wait?', 'tb fail', 17, { 'text-anchor': 'middle' });
+    const run1 = runBox(r, 60, 300, 840, 'ebmc dly.sv dly_props.sv dly_formal.sv --top dly_formal --reset dly_formal.rst==1 --bound 10 -D VAR_DELAY',
+      [['file dly_props.sv line 13:', 'expected constant expression, but got `delay`'], ['', 'CONVERSION ERROR  ·  nothing is checked']]);
+    run1.els.forEach(e => e.setAttribute('class', 'td fail'));
+    const gen = rvG(r); codeBox(gen, 60, 124, 840, 'the fix · dly_props.sv', [
+      'for (genvar i = 0; i <= 3; i++) begin : DEL',
+      '  good_delay: assert property (@(posedge clk) disable iff (rst)',
+      '                (in && delay == i) |-> ##i out);',
+      'end'], 15).classList.add('on');
+    const genN = rvG(r); T(genN, 480, 262, 'the loop is unrolled when the design is built  →  in each copy, i is a constant', 'tb acc', 16, { 'text-anchor': 'middle' });
+    const cps = rvG(r);
+    [0, 1, 2, 3].forEach(i => { const x = 60 + i * 214; R(cps, x, 290, 198, 92, 'chip', 10);
+      T(cps, x + 99, 322, `DEL[${i}].good_delay`, 'tm acc', 14, { 'text-anchor': 'middle' });
+      T(cps, x + 99, 350, `in && delay == ${i}`, 'tm', 13.5, { 'text-anchor': 'middle' }); T(cps, x + 99, 370, `|-> ##${i} out`, 'tm', 13.5, { 'text-anchor': 'middle' }); });
+    const cpsN = rvG(r); T(cpsN, 480, 420, 'delay = 2 right now:  only DEL[2] can fire; the other three pass vacuously', 'tb', 16, { 'text-anchor': 'middle' });
+    const cpsHl = rvG(r); R(cpsHl, 60 + 2 * 214 - 4, 286, 206, 100, 'hlbox', 12).setAttribute('style', 'stroke: var(--accent); stroke-width: 3');
+    const asm = rvG(r); codeBox(asm, 60, 124, 840, 'the assumption · dly_props.sv', [
+      'am_delay_stable: assume property (@(posedge clk) disable iff (rst) $stable(delay));'], 15).classList.add('on');
+    const asmN = rvG(r); T(asmN, 480, 236, 'delay stays steady (outside reset), like a control register while the block is busy', 'tb', 16, { 'text-anchor': 'middle' });
+    const story = rvG(r);
+    R(story, 60, 270, 840, 200, 'box', 10);
+    T(story, 84, 300, 'first version, without disable iff:', 'tmuted', 14);
+    T(story, 84, 330, 'am_delay_stable: assume property (@(posedge clk) $stable(delay));', 'tm', 14.5, { style: 'white-space:pre' });
+    T(story, 84, 366, 'first edge: $stable compares delay with a default of 0  →  delay forced to 0 forever', 'tb fail', 15);
+    T(story, 84, 400, "cover (in && delay == 2'd1)  →  unreachable", 'tm fail', 15);
+    T(story, 84, 440, 'that is how we caught it: cover the cases you expect to happen', 'td pass', 16);
+    const run2 = runBox(r, 60, 124, 840, 'ebmc dly.sv dly_props.sv dly_formal.sv --top dly_formal --reset dly_formal.rst==1 --bound 10',
+      [['am_delay_stable', 'ASSUMED'], ['DEL[0].good_delay', 'PROVED up to bound 10'], ['DEL[1].good_delay', 'PROVED up to bound 10'], ['DEL[2].good_delay', 'PROVED up to bound 10'], ['DEL[3].good_delay', 'PROVED up to bound 10']]);
+    const run3 = runBox(r, 60, 124, 840, 'ebmc dly.sv dly_props.sv dly_formal.sv --top dly_formal --reset dly_formal.rst==1 --bound 10 -D BUG',
+      [['DEL[0].good_delay', 'PROVED up to bound 10'], ['DEL[1].good_delay', 'REFUTED'], ['DEL[2].good_delay', 'REFUTED'], ['DEL[3].good_delay', 'REFUTED']]);
+    const bugN = rvG(r); T(bugN, 60, 304, "planted bug (-D BUG):  out = sr[delay]  instead of  sr[delay - 1]   →  one cycle late", 'tm', 14, { style: 'white-space:pre' });
+    const tr = traceGrid(r, 60, 322, 470, 'shortest counterexample for DEL[1]  (cycle 0 = reset)', [['rst', [1, 0, 0]], ['delay', [1, 1, 1]], ['in', [0, 1, 0]], ['out', [0, 0, 0]]], 110);
+    const trm1 = tr.mark(1, 'accent'), trm2 = tr.mark(2, 'fail');
+    const trx = rvG(r); T(trx, 556, 380, 'cycle 1: delay = 1, in = 1', 'tb acc', 15); T(trx, 556, 410, 'cycle 2: out should be 1', 'tb', 15); T(trx, 556, 440, '… but out = 0  →  FAIL', 'tb fail', 15);
+    const sum = rvG(r);
+    [['##n and [*n] need constants', 'a number or a parameter, never a signal'], ['the value comes from a signal?', 'generate loop: one assertion per possible value'],
+     ['keep that signal steady', 'assume $stable(…), with disable iff (rst)'], ['cover what you expect', 'an unreachable cover exposes a bad assumption']].forEach(([a, b], i) => {
+      const y = 134 + i * 92; R(sum, 60, y, 840, 74, 'chip', 10); T(sum, 84, y + 32, a, 'td', 18); T(sum, 84, y + 58, b, 'tb', 15); });
+    steps(Array.from({ length: 11 }, (_, k) => [[k]]), f => {
+      vis(rule, f === 0); vis(blk, f === 1);
+      vis(bad, f === 2 || f === 3); vis(badHl, f === 2 || f === 3); vis(badN, f === 2); vis(run1.g, f === 3);
+      vis(gen, f === 4 || f === 5); vis(genN, f === 4); vis(cps, f === 5); vis(cpsN, f === 5); vis(cpsHl, f === 5);
+      vis(asm, f === 6 || f === 7); vis(asmN, f === 6 || f === 7); vis(story, f === 7);
+      vis(run2.g, f === 8); vis(run3.g, f === 9); vis(bugN, f === 9); vis(tr.g, f === 9); showEl(trm1, f === 9); showEl(trm2, f === 9); vis(trx, f === 9);
+      vis(sum, f === 10);
+    });
+  }
+},
+{
   title: 'Implicit multithreading',
   say: [
     `Here is something that surprises most beginners. A concurrent assertion does not run just once. On every single clock edge, it starts a brand new attempt, also called a thread, which checks the property starting from that cycle.`,
@@ -3987,11 +4229,11 @@ const L3_SCENES = [
   say: [
     `Let's recap lesson three, one step at a time.`,
     `One. SVA has three kinds of statements. Assert checks the design. Assume constrains the inputs. And cover asks to see a scenario happen at least once.`,
-    `Two. Immediate assertions check a condition at one moment, inside procedural code. Concurrent assertions are clocked: they sample signals at the clock edge, and check behavior over time.`,
+    `Two. Immediate assertions check a condition at one moment, inside procedural code, so put them after the code that sets their signals. Concurrent assertions are clocked: they sample signals at the clock edge, and check behavior over time. Write posedge, use the clock the logic really runs on, and set a default clock and reset once per module.`,
     `Three. Sampled value functions, like rose, fell, stable and past, compare a signal with its value in earlier cycles. Bit vector functions, like onehot, onehot zero, countones and isunknown, check a whole vector at once.`,
     `Four. Sequences describe behavior over cycles, using delays like double hash one, ranges, and repetition. Operators such as and, or, intersect, throughout and within combine sequences.`,
     `Five. Properties add implication. Overlapping implication checks the consequent in the same cycle, and non overlapping implication checks it in the next cycle. When the antecedent is false, the property passes vacuously. And disable iff turns checking off during reset.`,
-    `Six. Named sequences and properties let you write a pattern once and reuse it, even with arguments. And every clock edge starts a new attempt, so overlapping threads run side by side.`,
+    `Six. Named sequences and properties let you write a pattern once and reuse it, even with arguments. Delays and repetition counts must be constants, so when a delay comes from a signal, use a generate loop with one assertion per value. And every clock edge starts a new attempt, so overlapping threads run side by side.`,
     `Seven. Plan before you write: turn spec sentences into asserts, assumes and covers. Many teams write all of these through their own macros, like our demo macros CHK IMPL and CHK NEXT, so practise expanding a macro in your head.`,
     `Now open the Interview drill, using the switch at the top of the page, and answer each question out loud. Next lesson: formal property verification, where these properties go to work inside a real formal tool.`
   ],
@@ -3999,11 +4241,11 @@ const L3_SCENES = [
     on(0, head(r, 'RECAP', 'Lesson 3 in seven steps', 34));
     const C = [
       ['assert · assume · cover', 'check design · constrain inputs · see a scenario'],
-      ['immediate  vs  concurrent', 'one moment  vs  clocked, sampled at the edge'],
+      ['immediate  vs  concurrent', 'assert at the END of the block · default clocking'],
       ['$rose  $fell  $stable  $past', '$onehot  $onehot0  $countones  $isunknown'],
       ['##1   ##[1:3]   [*n]   [->n]   [=n]', 'and · or · intersect · throughout · within'],
       ['|->  same cycle   ·   |=>  next cycle', 'vacuous pass · disable iff (reset)'],
-      ['named sequence / property (args)', 'a new attempt every clock = threads'],
+      ['named sequence / property (args)', '##n constant (else generate loop) · threads'],
       ['plan: spec → assert / assume / cover', 'macros like `CHK_NEXT → expand them in your head']
     ];
     const cards = C.map(([a, b], i) => {
@@ -4037,6 +4279,14 @@ const L3_DRILL = [
   ['Core', 'A signal rises exactly at a clock edge. What value does a concurrent assertion clocked on that edge see, and why?',
    ['It sees the <b>old</b> value (0). Concurrent assertions use <b>sampled</b> (preponed) values: the value just before the edge. The new value (1) is seen at the next edge.',
     'This matches how a flip-flop captures data, so assertions see the design the way the hardware does, and glitches between edges never matter. Add <code>disable iff (rst)</code> so attempts are switched off while reset is active.']],
+  ['Core', 'An <code>always_comb</code> block sets <code>gnt = 0</code>, then has <code>assert final ($onehot0(gnt))</code>, then computes the real grant. What is wrong, and how do you fix it?',
+   ['An immediate assertion checks the values its signals hold <b>when its line runs</b>. Here that is always the <code>0</code> just assigned, and <code>$onehot0(0)</code> is true, so the assertion passes every time and can never catch a broken grant function.',
+    'Move it to the <b>end</b> of the block, after the last assignment to <code>gnt</code>. <code>assert final</code> does not fix placement: it only waits for glitches between blocks to settle, but it still reads the values at its own line.',
+    'Concurrent assertions avoid the trap: they are outside procedural code and read the sampled values at the clock edge.']],
+  ['Core', 'What goes wrong with <code>@(clk)</code> instead of <code>@(posedge clk)</code>, or with a slower clock? What do <code>default clocking</code> and <code>default disable iff</code> do?',
+   ['<code>@(clk)</code> samples on <b>both</b> edges, so the assertion checks every half cycle. A pulse that is high across a falling edge but low at both rising edges fails it, although no flip-flop ever captures that pulse. Usually <code>posedge</code> was meant (a latch-based design is the exception).',
+    'A <b>slower clock</b> samples less often, so a one-cycle pulse between its edges is never seen. Delays (<code>##n</code>) and <code>$past(x, n)</code> count edges of the assertion’s <b>own</b> clock: <code>##2</code> on a clock 4× slower is 8 fast cycles. Use the clock the checked logic really runs on.',
+    '<code>default clocking @(posedge clk); endclocking</code> and <code>default disable iff (rst);</code> set the clock and reset once per module; every concurrent assertion there uses them unless it names its own. In the demo, <code>arb_gnt_onehot_short: assert property (|gnt |-&gt; $onehot(gnt));</code> proves just like the long form (EBMC, <code>-D DEFAULTS</code>).']],
   ['Deeper', 'Expand the demo macro line `CHK_NEXT(fill_blocks_new_req, fill_busy, 1, !new_req, clk, rst) into plain SVA. What name would you search for in a tool report, and why might the assertion not exist at all in a build?',
    ['Per the (made-up) demo_sva_macros.svh, <code>`CHK_NEXT(name, ante, n, cons, clk, rst)</code> → <code>name: assert property (@(posedge clk) disable iff (rst) (ante) |-> ##(n) (cons));</code>, so here: <code>fill_blocks_new_req: assert property (@(posedge clk) disable iff (rst) (fill_busy) |-> ##(1) (!new_req));</code>',
     'Meaning: whenever a fill is busy, one clock later no new request arrives. In reports you search the expanded name <code>fill_blocks_new_req</code>; for covers remember the macro appends <code>_c</code> (e.g. <code>no_multi_hit_c</code>).',
@@ -4088,6 +4338,10 @@ const L3_DRILL = [
    ['A named <b>sequence</b> (<code>sequence … endsequence</code>) or <b>property</b> (<code>property … endproperty</code>) lets you write a pattern once and reuse it in many asserts, assumes and covers.',
     'It can take <b>arguments</b>, like a function: <code>sequence req_then_gnt(r, g); r ##[1:3] g; endsequence</code> can check any request/grant pair.',
     'The assert line stays short and readable, and the logic is reviewed and fixed in one place. In the demo cache, the formal-only sequence <code>fill_makes_line_valid(int w)</code> is reused in a generate loop to create one assert per way.']],
+  ['Core', 'Why does <code>in |-&gt; ##delay out</code> not compile when <code>delay</code> is a signal, and how do you check a delay that comes from a control register?',
+   ['Delays and repetition counts in SVA (<code>##n</code>, <code>[*n]</code>, <code>[-&gt;n]</code>) must be <b>constants</b>: a number or a parameter, known when the checker is built. A signal is not. EBMC stops with <i>expected constant expression</i>; most tools reject it the same way.',
+    'Use a <b>generate loop</b>, one assertion per possible value: <code>for (genvar i = 0; i &lt;= 3; i++) begin : DEL  good_delay: assert property ((in &amp;&amp; delay == i) |-&gt; ##i out); end</code>. Inside each copy <code>i</code> is a constant; only the copy matching the current delay can fire, the rest pass vacuously.',
+    'Assume the delay stays steady while it is used: <code>assume property (@(posedge clk) disable iff (rst) $stable(delay))</code>. Without <code>disable iff</code>, <code>$stable</code> at the first edge compares with a default of 0 and silently forces <code>delay</code> to 0 forever; a cover such as <code>in &amp;&amp; delay == 1</code> exposes that.']],
   ['Core', 'Explain implicit multithreading using <code>req |-> ##[1:3] gnt</code>. What happens if req is high for two cycles in a row, and gnt comes once?',
    ['A concurrent assertion starts a <b>new attempt (thread) on every clock edge</b>. Where req is low, the attempt passes vacuously at once.',
     'If req is high in cycles 2 and 3, two threads run at the same time: one watching cycles 3–5, one watching 4–6. A single gnt in cycle 4 satisfies <b>both</b>, so both pass.',
@@ -6110,11 +6364,11 @@ const LESSONS = [
   { id: 'lesson-2', n: 2, tab: 'Lesson 2 · Inside the tools', chapter: 'basic formal verification algorithms: BDDs, SAT, model checking, BMC, induction',
     kicker: 'FV study · Lesson 2', title: 'Inside a formal tool',
     sub: 'A narrated, animated lesson on the algorithms inside formal tools: BDDs, SAT, model checking, bounded proofs and induction. Press play and listen. Practice questions are under Interview drill.',
-    scenes: L2_SCENES, drill: L2_DRILL, drillKey: 'fv-l2-drill', dur: 2866 },
+    scenes: L2_SCENES, drill: L2_DRILL, drillKey: 'fv-l2-drill', dur: 2916 },
   { id: 'lesson-3', n: 3, tab: 'Lesson 3 · SVA', chapter: 'SystemVerilog Assertions (SVA): immediate and concurrent assertions, sequences, properties, implication, sampled-value functions',
     kicker: 'FV study · Lesson 3', title: 'SystemVerilog Assertions',
     sub: 'A narrated, animated lesson on how to write assertions, assumptions and covers in SVA, with worked examples on a small made-up design. Press play and listen. Practice questions are under Interview drill.',
-    scenes: L3_SCENES, drill: L3_DRILL, drillKey: 'fv-l3-drill', dur: 2927 },
+    scenes: L3_SCENES, drill: L3_DRILL, drillKey: 'fv-l3-drill', dur: 3465 },
   { id: 'lesson-4', n: 4, tab: 'Lesson 4 · FPV', chapter: 'formal property verification (FPV): inputs and outputs, the state-space picture, bringing up an FPV environment step by step (compile, covers, assumptions, assertions, clocks and resets), debugging the first runs, FPV versus simulation, and the four ways to use FPV',
     kicker: 'FV study · Lesson 4', title: 'Formal property verification',
     sub: 'A narrated, animated lesson on bringing up formal property verification on a small made-up design, with real results from a free formal tool at every debug step. Press play and listen. Practice questions are under Interview drill.',

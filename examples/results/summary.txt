@@ -20,7 +20,7 @@
    WAY[2].way_valid_c           PROVED
    WAY[3].way_valid_c           PROVED
    cache_hit_when_present: shortest counterexample 2 cycles -> results/tcache_bug.trace.txt
-== fifo8_bmc  (L2 S13, 0.3 s)
+== fifo8_bmc  (L2 S13, 0.2 s)
    ebmc fifo8.sv fifo8_props.sv fifo8_formal.sv --top fifo8_formal --reset fifo8_formal.rst==1 --bound 20
    fifo_no_push_when_full       ASSUMED
    full_ptrs_meet               PROVED up to bound 20
@@ -46,7 +46,7 @@
    count_max_8                  PROVED
    full_ptrs_meet_strong        PROVED
    fill_up_c                    INCONCLUSIVE
-== arb2_bmc  (L3 S15, 0.0 s)
+== arb2_bmc  (L3 S18, 0.0 s)
    ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --bound 10
    arb_gnt_onehot               PROVED up to bound 10
    gnt0_next_cycle              PROVED up to bound 10
@@ -56,7 +56,7 @@
    gnt0_c                       PROVED
    gnt1_c                       PROVED
    tie_c                        PROVED
-== arb2_induction  (L3 S15, 0.0 s)
+== arb2_induction  (L3 S18, 0.0 s)
    ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --k-induction --bound 2
    arb_gnt_onehot               PROVED
    gnt0_next_cycle              UNSUPPORTED: unsupported by k-induction
@@ -66,7 +66,19 @@
    gnt0_c                       PROVED
    gnt1_c                       PROVED
    tie_c                        PROVED
-== arb2_same_cycle  (L3 S10, 0.0 s)
+== arb2_defaults  (L3 S5, 0.0 s)
+   ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --bound 10 -D DEFAULTS
+   arb_gnt_onehot               PROVED up to bound 10
+   gnt0_next_cycle              PROVED up to bound 10
+   arb_fair_0                   PROVED up to bound 10
+   arb_fair_1                   PROVED up to bound 10
+   arb_no_spurious              PROVED up to bound 10
+   arb_gnt_onehot_short         PROVED up to bound 10
+   arb_no_spurious_short        PROVED up to bound 10
+   gnt0_c                       PROVED
+   gnt1_c                       PROVED
+   tie_c                        PROVED
+== arb2_same_cycle  (L3 S12, 0.0 s)
    ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --bound 10 -D SAME_CYCLE
    arb_gnt_onehot               PROVED up to bound 10
    gnt0_same_cycle              REFUTED
@@ -77,7 +89,7 @@
    gnt1_c                       PROVED
    tie_c                        PROVED
    gnt0_same_cycle: shortest counterexample 1 cycles -> results/arb2_same_cycle.trace.txt
-== arb2_no_disable  (L3 S12, 0.0 s)
+== arb2_no_disable  (L3 S14, 0.0 s)
    ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --bound 10 -D NO_DISABLE
    arb_gnt_onehot               PROVED up to bound 10
    gnt0_next_cycle              PROVED up to bound 10
@@ -89,7 +101,7 @@
    gnt1_c                       PROVED
    tie_c                        PROVED
    gnt0_no_disable: shortest counterexample 1 cycles -> results/arb2_no_disable.trace.txt
-== arb2_plan  (L3 S15, 0.0 s)
+== arb2_plan  (L3 S18, 0.0 s)
    ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --bound 20 -D PLAN
    arb_gnt_onehot               PROVED up to bound 20
    gnt0_next_cycle              PROVED up to bound 20
@@ -114,6 +126,24 @@
    plan_0_then_1_c              PROVED
    REQ[0].plan_2_gnt_needs_req: shortest counterexample 3 cycles -> results/arb2_plan.REQ_0_plan_2_gnt_needs_req.trace.txt
    REQ[0].plan_3_within_4: shortest counterexample 6 cycles -> results/arb2_plan.REQ_0_plan_3_within_4.trace.txt
+== dly_var_delay  (L3 S16, 0.0 s)
+   ebmc dly.sv dly_props.sv dly_formal.sv --top dly_formal --reset dly_formal.rst==1 --bound 10 -D VAR_DELAY
+   (does not compile)           expected constant expression, but got `dly_formal.props.delay'
+== dly_generate  (L3 S16, 0.0 s)
+   ebmc dly.sv dly_props.sv dly_formal.sv --top dly_formal --reset dly_formal.rst==1 --bound 10
+   am_delay_stable              ASSUMED
+   DEL[0].good_delay            PROVED up to bound 10
+   DEL[1].good_delay            PROVED up to bound 10
+   DEL[2].good_delay            PROVED up to bound 10
+   DEL[3].good_delay            PROVED up to bound 10
+== dly_bug  (L3 S16, 0.0 s)
+   ebmc dly.sv dly_props.sv dly_formal.sv --top dly_formal --reset dly_formal.rst==1 --bound 10 -D BUG
+   am_delay_stable              ASSUMED
+   DEL[0].good_delay            PROVED up to bound 10
+   DEL[1].good_delay            REFUTED
+   DEL[2].good_delay            REFUTED
+   DEL[3].good_delay            REFUTED
+   DEL[1].good_delay: shortest counterexample 2 cycles -> results/dly_bug.trace.txt
 == unlock_run1  (L4 run 1, 0.0 s)
    ebmc unlock.sv unlock_props.sv unlock_formal.sv --top unlock_formal --reset unlock_formal.rst==1 --bound 10 -D TYPO -D LOOSE -D NO_TM_ASSUME
    cmd_legal                    ASSUMED

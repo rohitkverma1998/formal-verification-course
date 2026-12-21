@@ -22,7 +22,7 @@ Each lesson also has an interview-style drill, and a **Real interview questions*
 asked, copied from public pages with a link to each source (and the company, when the page names it), with short
 answers written for this course.
 
-The explanations, the examples and the small made-up demo designs (a toy cache, a FIFO, an arbiter and a debug-port unlock block) are written
+The explanations, the examples and the small made-up demo designs (a toy cache, a FIFO, an arbiter, a delay line and a debug-port unlock block) are written
 for this course.
 
 The whole course is one file, `index.html`, with no build step and no tracking.
@@ -39,8 +39,10 @@ The demo designs are real SystemVerilog, checked with **EBMC**, a free, open-sou
 | 2 · Bounded model checking | FIFO property "PROVED up to bound 20"; a planted bug and its shortest (11-cycle) counterexample |
 | 2 · Induction and IC3 | k-induction INCONCLUSIVE, then PROVED with a helper invariant |
 | 2 · BDD vs SAT | SAT-based proof in under a second; the BDD engine still running after 6 minutes |
+| 3 · Clock edges and default clocking | `default clocking` + `default disable iff`: the short assertions PROVED, the same as the long ones |
 | 3 · Implication | `\|->` REFUTED vs `\|=>` passing on a registered arbiter |
 | 3 · Reset and disable iff | the same rule without `disable iff` fails during reset |
+| 3 · Variable delays | `##delay` from a signal does not compile; a `generate` loop gives four PROVED copies; a planted late output REFUTED |
 | 3 · Planning properties | the lesson's own property plan run for real: two timing mistakes found and fixed |
 | 4 · Run 1 | a cover reached too early exposes a missing assumption (the test-mode pin) |
 | 4 · Run 2 | a cover trace finds the key the RTL really accepts: a typo in a constant |
@@ -56,4 +58,4 @@ python3 run_examples.py          # needs ebmc on PATH, or EBMC=/path/to/ebmc
 It runs every check (each takes well under a second) and writes `results/summary.txt` plus, for every failure, the
 shortest counterexample as a table (`results/*.trace.txt`). Each design has three files: `x.sv` (the design),
 `x_props.sv` (its properties) and `x_formal.sv` (a small top that connects the two). Planted bugs and lesson variants
-are switched on with `-D BUG`, `-D HELPER`, `-D SAME_CYCLE`, `-D NO_DISABLE`, `-D PLAN`, `-D TYPO`, `-D LOOSE` and `-D NO_TM_ASSUME`. Covers get their shortest trace too.
+are switched on with `-D BUG`, `-D HELPER`, `-D DEFAULTS`, `-D SAME_CYCLE`, `-D NO_DISABLE`, `-D VAR_DELAY`, `-D PLAN`, `-D TYPO`, `-D LOOSE` and `-D NO_TM_ASSUME`. Covers get their shortest trace too.

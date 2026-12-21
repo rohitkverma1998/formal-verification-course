@@ -28,6 +28,15 @@ module arb2_props (
   gnt0_no_disable: assert property (@(posedge clk) req == 2'b01 |=> gnt[0]);
 `endif
 
+`ifdef DEFAULTS
+  // Lesson 3, "Clock edges and default clocking": set the clock and reset once for this module,
+  // then write two of the rules above without them. Rules that name their own clock or reset keep theirs.
+  default clocking @(posedge clk); endclocking
+  default disable iff (rst);
+  arb_gnt_onehot_short:  assert property (|gnt |-> $onehot(gnt));
+  arb_no_spurious_short: assert property (|gnt |-> $past(|req));
+`endif
+
   // Covers: can each requester win? Can both ask at once?
   gnt0_c:  cover property (@(posedge clk) disable iff (rst) gnt[0]);
   gnt1_c:  cover property (@(posedge clk) disable iff (rst) gnt[1]);

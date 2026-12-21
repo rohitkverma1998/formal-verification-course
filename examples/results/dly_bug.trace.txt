@@ -1,0 +1,8 @@
+DEL[1].good_delay fails; shortest counterexample, 3 cycles (0 = reset cycle)
+
+cycle        0      1      2
+rst          1      0      0
+delay       01     01     01
+in           0      1      0
+out          0      0      0
+sr         000    000    001
