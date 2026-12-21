@@ -9,14 +9,14 @@ Four lessons, each about 50 minutes, played in the browser with a voice you can 
 English (India) voice, "Neerja"). Every term is defined and every idea is shown step by step on an example.
 
 1. **Why formal?** What formal verification is, where it fits next to simulation, its limits, and how teams make it scale.
-   ([video](https://youtu.be/rM7Dezk4XHI))
+   ([video](https://youtu.be/QbTJ0MiHRv4))
 2. **Inside the tools.** BDDs, SAT, model checking, bounded model checking and induction.
-   ([video](https://youtu.be/SjFaf0oJFO0))
+   ([video](https://youtu.be/JkwgJPzJjKo))
 3. **SystemVerilog Assertions.** Immediate and concurrent assertions, sequences, properties, implication and sampled-value functions.
-   ([video](https://youtu.be/QEW4DFs-hj4))
+   ([video](https://youtu.be/lDoma_0SE3E))
 4. **Formal property verification.** Bringing up FPV step by step on a small design: covers first, assumptions,
    assertions, clocks and resets, then four real debug runs; FPV versus simulation and the four ways to use it.
-   ([video](https://youtu.be/QLv2ZsuOeIM))
+   ([video](https://youtu.be/D1FAe19fcV4))
 
 Each lesson also has an interview-style drill, and a **Real interview questions** list: questions people report being
 asked, copied from public pages with a link to each source (and the company, when the page names it), with short
