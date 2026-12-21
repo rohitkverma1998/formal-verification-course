@@ -38,6 +38,12 @@ and "Blank", and press Print.
 |---|---|---|
 | 1 · Why formal verification? (65 short answer + 35 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-1-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-1-practice.pdf) |
 
+Real interview questions with our answers (also in each lesson's **★ Real interview questions** tab, with a Print button):
+[Lesson 1](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-1-real-questions.pdf) ·
+[Lesson 2](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-2-real-questions.pdf) ·
+[Lesson 3](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-3-real-questions.pdf) ·
+[Lesson 4](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-4-real-questions.pdf)
+
 ## Real tool results, inside the lessons
 
 The demo designs are real SystemVerilog, checked with **EBMC**, a free, open-source formal tool
