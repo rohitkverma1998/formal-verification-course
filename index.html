@@ -93,6 +93,47 @@ aside li.cur .n { color: var(--accent); }
 .q h3 { margin: 0; font: 600 16.5px/1.4 var(--f-body); text-wrap: balance; }
 .q .ans { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 14.5px; }
 .q .ans p { margin: 0 0 6px; }
+.rev-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.rev-mode { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; padding: 3px; background: var(--panel); }
+.rev-mode button { font: 600 14px var(--f-body); color: var(--muted); background: transparent; border: 0; border-radius: 7px; padding: 6px 14px; cursor: pointer; }
+.rev-mode button[aria-pressed="true"] { color: var(--bg); background: var(--accent); }
+.rev-pdf { color: var(--muted); font-size: 14px; } .rev-pdf a { color: var(--accent); }
+.revsheet { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; overflow-x: auto; }
+.revsheet .ph, .revsheet .who { display: none; }
+.revsheet table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15px; line-height: 1.45; }
+.revsheet col.rn { width: 2.6em; } .revsheet col.rq { width: 40%; }
+.revsheet td { border: 1px solid var(--line); padding: 7px 10px; vertical-align: top; color: var(--ink); }
+.revsheet td.rn { color: var(--muted); text-align: right; font: 400 12.5px var(--f-mono); }
+.revsheet td.rq { font-weight: 600; }
+.revsheet tr.sec td { background: var(--accent-wash); font-weight: 700; color: var(--ink); }
+.revsheet code { font: 0.9em var(--f-mono); }
+.revsheet[data-mode="blank"] td.ra .t { visibility: hidden; }
+.revsheet[data-mode="blank"] td.ra { background: repeating-linear-gradient(to bottom, transparent 0, transparent 1.6em, var(--line) 1.6em, var(--line) calc(1.6em + 1px)); }
+.revsheet[data-mode="blank"] td.ra .t { min-height: 4.8em; display: block; }
+.revsheet .none { color: var(--muted); margin: 0; }
+@media print {
+  @page { size: A4; margin: 10mm 10mm 11mm; @bottom-center { content: "Formal Verification \00B7  revision sheet \00B7  page " counter(page) " of " counter(pages); font: 7pt Arial, sans-serif; color: #777; } }
+  body[data-view="rev"] > :not(section.revq) { display: none !important; }
+  body[data-view="rev"] { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body[data-view="rev"] section.revq { padding: 0; max-width: none; margin: 0; }
+  body[data-view="rev"] .drill-head, body[data-view="rev"] .rev-tools { display: none !important; }
+  .revsheet { background: #fff; border: 0; padding: 0; border-radius: 0; color: #111; font: 8.6pt/1.22 Arial, Helvetica, sans-serif; }
+  .revsheet .ph { display: block; } .revsheet h1 { font-size: 13pt; margin: 0 0 1mm; color: #111; }
+  .revsheet .sub2 { font-size: 7.6pt; color: #444; margin-bottom: 2.5mm; } .revsheet .sub2 a { color: #1a55a8; text-decoration: none; }
+  .revsheet[data-mode="blank"] .who { display: flex; gap: 4mm; margin: 0 0 2.5mm; font-size: 8pt; color: #111; }
+  .revsheet .who span { flex: 1; border-bottom: 0.3mm solid #999; padding-bottom: 0.6mm; } .revsheet .who span.s { flex: 0 0 30mm; }
+  .revsheet table { font-size: 8.6pt; line-height: 1.22; } .revsheet col.rn { width: 6mm; } .revsheet col.rq { width: 38%; }
+  .revsheet[data-mode="blank"] col.rq { width: 44%; }
+  .revsheet td { border: 0.25mm solid #c9c9c9; padding: 0.55mm 1.4mm; color: #111; }
+  .revsheet[data-mode="blank"] td { padding: 1mm 1.6mm; }
+  .revsheet td.rn { color: #888; font: 7.4pt Arial, sans-serif; padding-right: 1mm; }
+  .revsheet tr { break-inside: avoid; page-break-inside: avoid; }
+  .revsheet tr.sec { break-after: avoid; page-break-after: avoid; }
+  .revsheet tr.sec td { background: #e8eef7; color: #1d3a66; font-size: 8.2pt; padding: 0.8mm 1.6mm; border-color: #b9c7dc; }
+  .revsheet code { font: 7.8pt Consolas, "DejaVu Sans Mono", monospace; background: #f1f1f1; padding: 0 0.6mm; border-radius: 0.6mm; }
+  .revsheet[data-mode="blank"] td.ra { height: 17mm; background: repeating-linear-gradient(to bottom, transparent 0, transparent 5.6mm, #dcdcdc 5.6mm, #dcdcdc 5.85mm); }
+  .revsheet[data-mode="blank"] td.ra .t { min-height: 0; }
+}
 .pill.co { color: var(--accent); border-color: var(--accent); text-transform: none; letter-spacing: .02em; }
 .pill.nc { text-transform: none; letter-spacing: .02em; }
 .q .meta { font: 400 12.5px var(--f-mono); color: var(--muted); }
@@ -248,7 +289,7 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--bg); padd
 
 <header class="wrap top">
   <nav class="tabs" id="tabs" role="tablist" aria-label="Lessons"></nav>
-  <div class="views" id="views" role="tablist" aria-label="View"><button type="button" role="tab" data-v="lesson">▶ Lesson</button><button type="button" role="tab" data-v="drill">✎ Interview drill <span id="drillCount"></span></button><button type="button" role="tab" data-v="real">★ Real interview questions <span id="realCount"></span></button></div>
+  <div class="views" id="views" role="tablist" aria-label="View"><button type="button" role="tab" data-v="lesson">▶ Lesson</button><button type="button" role="tab" data-v="drill">✎ Interview drill <span id="drillCount"></span></button><button type="button" role="tab" data-v="real">★ Real interview questions <span id="realCount"></span></button><button type="button" role="tab" data-v="rev">🖨 Revision sheet <span id="revCount"></span></button></div>
   <span class="kicker" id="kicker">FV study</span>
   <h1 id="lessonTitle">Formal verification course</h1>
   <p class="sub" id="lessonSub"></p>
@@ -322,6 +363,21 @@ code { font-family: var(--f-mono); font-size: .92em; background: var(--bg); padd
     <span class="score" id="realNote"></span>
   </div>
   <div class="cards" id="realCards"></div>
+</section>
+
+<section class="wrap drill revq" aria-labelledby="revTitle" hidden>
+  <div class="drill-head">
+    <div>
+      <h2 id="revTitle">Revision sheet</h2>
+      <p>Interview-style questions on every topic of this lesson, with short answers. Print it on A4: with the answers next to each question for quick revision, or blank, to write your own answers and check them later.</p>
+    </div>
+  </div>
+  <div class="rev-tools" id="revTools">
+    <div class="rev-mode" role="group" aria-label="Sheet type"><button type="button" data-m="ans">With answers</button><button type="button" data-m="blank">Blank, to write answers</button></div>
+    <button type="button" class="btn" id="revPrint">🖨 Print (A4)</button>
+    <span class="rev-pdf">PDF: <a id="revPdfA" target="_blank" rel="noopener">with answers</a> · <a id="revPdfB" target="_blank" rel="noopener">blank</a></span>
+  </div>
+  <div class="revsheet" id="revSheet"></div>
 </section>
 
 <button class="ask-fab" id="askFab" type="button" hidden aria-expanded="false" aria-controls="ask">
@@ -6988,7 +7044,7 @@ function setLesson(i) {
   LI = i; SCENES = LESSONS[i].scenes; DRILL = LESSONS[i].drill; S = p.S; step = p.step;
   $('kicker').textContent = LESSONS[i].kicker; $('lessonTitle').textContent = LESSONS[i].title; $('lessonSub').textContent = LESSONS[i].sub;
   [...$('tabs').children].forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
-  buildNav(); buildDrill(); buildReal(); renderCaption();
+  buildNav(); buildDrill(); buildReal(); buildRev(); renderCaption();
   $('drillCount').textContent = '· ' + DRILL.length;
   if (step > 0 && step < SCENES[S].say.length) jump(step); else showUpTo(S, SCENES[S].say.length - 1);
   updateUI(); markCaption();
@@ -7046,17 +7102,43 @@ function buildReal() {
   $('realCount').textContent = '· ' + list.length;
   $('realNote').textContent = list.length ? `${list.length} question${list.length === 1 ? '' : 's'} · ${named} with a named company` : 'No sourced questions for this lesson yet';
 }
-/* View switch: Lesson (player + scenes), Interview drill, or Real interview questions */
+function revData() { return {"1": {"title": "Lesson 1 · Why formal verification?", "slug": "lesson-1", "video": "https://youtu.be/QbTJ0MiHRv4", "qa": [["Simulation vs formal", [["Define formal verification in one sentence.", "Using tools that mathematically analyse the <b>whole space</b> of a design's possible behaviours, instead of computing results for particular input values."], ["What is one “behaviour” of a design?", "One complete run: the inputs, cycle by cycle, plus everything the design does in response."], ["A formal tool does not secretly run every simulation. What does it do?", "Turns design + property into one big logic formula and reasons about all behaviours together (SAT / BDD algorithms), never listing cases one by one."], ["What are the possible answers of a formal run?", "<b>Proof</b> (can never fail), <b>counterexample</b> (a cycle-by-cycle trace of a failure), or <b>inconclusive / bounded</b> when it runs out of time or memory."], ["What was the 1994 FDIV bug, and why did simulation miss it?", "A few wrong entries in the divider's lookup table gave wrong results for rare divisions. Only rare operands used them, and no test hit them. Cost ≈ $475M."], ["Explain “darts vs paint roller”.", "Each simulation test is a dart hitting one point of the behaviour space; formal covers the whole space at once, including the gaps where bugs hide."]]], ["State explosion", [["How long to simulate every input of a 32-bit adder (inputs A, B) at ~10<sup>6</sup> tests/s?", "2<sup>32</sup>×2<sup>32</sup> = 2<sup>64</sup> pairs; 2<sup>64</sup>/2<sup>20</sup> = 2<sup>44</sup> s ≈ half a million years."], ["What is the state explosion problem?", "Behaviours grow <b>exponentially</b> with inputs, state bits and cycles. Each extra flop doubles the number of states."], ["Why do flops make it far worse than a combinational adder?", "Outputs depend on history, so each extra cycle multiplies the input sequences again (≈ 2<sup>inputs×cycles</sup>)."]]], ["The sea-of-gates story (equivalence)", [["Why was simulation not enough for the hand-drawn gate block?", "n inputs need 2<sup>n</sup> tests; the regression tried only a few rows, and running all would take weeks with only days left."], ["How was it verified formally?", "The truth table was written as simple RTL (a <code>case</code>) and an equivalence tool compared it with the gates for every input."], ["The tool found one mismatching input. Why was the design still accepted?", "That input (1101) was a <b>don't-care</b>: its output does not matter, so every row that matters was proven equal."], ["How would you stop the tool reporting a don't-care row?", "Constrain it away (assume that input never occurs) or mark the reference output as don't-care."]]], ["Six advantages of formal", [["Name the six advantages.", "Complete coverage; minimal counterexamples; corner cases; state/output-driven analysis; unbounded (infinite) behaviours; proof against the spec is the right way to show correctness."], ["Why is a formal counterexample usually much shorter than a failing simulation?", "The tool searches depth by depth from reset, so it returns the <b>shortest</b> trace (e.g. 10 cycles instead of a failure buried at cycle 4731)."], ["Why does formal find corner cases simulation misses?", "Every input is free unless an assumption restricts it, so odd combinations are tried automatically. A testbench limits inputs, often without anyone noticing."], ["What is state-driven / output-driven analysis?", "Start from the target: “can this state or output ever be reached?” The tool finds a path, or proves none exists. No need to steer inputs."], ["Safety vs liveness?", "<b>Safety</b>: something bad never happens (a failure is a finite trace). <b>Liveness</b>: something good eventually happens (every <code>req</code> eventually gets <code>gnt</code>)."], ["Why can't simulation prove a liveness property?", "It always stops after finite cycles: a grant that hasn't come yet could be late or never. Formal reasons about unbounded time."]]], ["Usage models", [["What are the three usage models?", "<b>Complete coverage</b> (formal is the main verification), <b>bug hunting</b> (supplements simulation on risky logic), <b>design exploration</b> (ask the tool to reach a state)."], ["When do you pick bug hunting instead of a full proof?", "The block is too big to prove, or contains parts formal can't model (e.g. analog). Aim formal at the risky area, e.g. FIFO-full logic."], ["“Specify the destination, not the journey” — meaning?", "You write only the goal (a <code>cover property</code>); the tool finds the input sequence from reset, or proves it unreachable."]]], ["The formal family: ABV, FPV, FEV", [["Property vs assertion?", "Property: a statement that must always hold. Assertion: that property written in a checkable language (SVA) and asserted on the design."], ["Is assertion-based verification (ABV) formal?", "Not by itself. ABV = writing assertions; most run in simulation, checked only on the tests run. <b>FPV</b> = a formal tool proves them for every input sequence."], ["Name the five FPV flavours.", "Early design exercise; signoff-quality FPV; bug-hunting FPV; unreachable coverage elimination; specialised apps (protocols, connectivity, control registers, post-silicon debug)."], ["What is unreachable coverage elimination?", "Formal proves that coverage points simulation never hit can <b>never</b> be hit, so nobody wastes time chasing them."], ["FPV vs FEV in one line.", "FPV checks a design against <b>properties</b>; FEV checks a design against <b>another design</b>."], ["Three common uses of FEV?", "RTL vs gate netlist after synthesis; feature change (old RTL vs new RTL with the feature off); high-level C/C++ model vs RTL."], ["How does feature-change verification show nothing old was broken?", "Old RTL ≡ new RTL with the new feature disabled, for every input ⇒ the old behaviour is unchanged."]]], ["History", [["What is model checking?", "Give a tool a finite state machine + a temporal-logic spec; it <b>automatically</b> proves it or gives a counterexample. 1980s; Clarke, Emerson, Sifakis (Turing Award 2007)."], ["What made model checking practical on real hardware?", "Binary decision diagrams (BDDs), early 1990s: huge sets of states stored as one compact graph instead of a list."], ["Why did model checking appeal to hardware teams more than hand-guided proofs?", "It is automatic: nobody has to guide the proof step by step."]]], ["Why equivalence came first", [["Why was RTL-vs-netlist equivalence the first commercial formal success?", "Synthesis is <b>state-matching</b>: each RTL flop has a matching netlist flop. Cut there and compare many small combinational clouds — no reasoning across cycles."], ["What are key points?", "The matched cut points: corresponding flops, plus primary inputs and outputs."], ["Why is property verification harder than combinational equivalence?", "Properties span many cycles, so the tool must reason through the flops over time (sequential), not just compare logic clouds."], ["When do you need sequential equivalence instead?", "When flops no longer match 1:1, e.g. the RTL was changed to fix timing (retiming, pipeline changes, FSM re-encoding)."]]], ["Limits and heuristics", [["What do Gödel (1931) and Turing (1936) imply for formal tools?", "Some true statements are unprovable; the halting problem is undecidable. So no universal tool can always answer every question."], ["Then why does formal work on hardware?", "A chip has finitely many flops and inputs, so every question is decidable in principle. The real limit is <b>capacity</b> (time, memory)."], ["What is SAT?", "Given a Boolean formula: is there a 0/1 assignment to its variables that makes it true?"], ["SAT is NP-complete (Cook, 1971). What does that mean in practice?", "Checking an answer is easy; no known method always finds one quickly. Worst case ~2<sup>n</sup>, so tools can time out on big designs."], ["What is a heuristic and why do formal tools rely on them?", "A rule of thumb that works on most real cases but is not guaranteed (e.g. which variable to try first). It makes tools fast on typical hardware despite worst-case hardness."], ["Formal covers only part of a design. What is that part worth?", "Every behaviour inside it is <b>proven</b>, not sampled — equal to an exponential number of simulations."]]], ["Tricks to make formal fit", [["Name the nine complexity tricks.", "State matching, bounded proofs, proof decomposition, targeted verification, size reduction, case splitting, design abstraction, data abstraction, semi-formal."], ["A bounded proof to depth 20: what does it guarantee, and what not?", "No input sequence can fail the property within 20 cycles of reset. A failure needing 21+ cycles could still exist."], ["Decompose <code>(A || B) |-> C</code>.", "<code>A |-> C</code> and <code>B |-> C</code>. Proving both proves the original."], ["Size reduction: an example, and its risk?", "Prove 4 entries × 4 bits instead of 1024 × 64: same logic, most bugs still show. Risk: bugs that only exist at full size (e.g. a counter too narrow)."], ["What is case splitting?", "Run the proof once per case (mode fixed to 0, then to 1). Each run is simpler; together they cover everything."], ["Design abstraction on a timer that counts to 1,000,000?", "Let the counter take any value, so the timeout is reachable at once. It adds behaviours: a proof still holds, a failure must be checked as real."], ["What is data abstraction?", "When logic only routes data, restrict data to a few patterns (packet types, mostly zeros). Control is fully checked with far fewer values."], ["What is semi-formal verification?", "Simulate to a deep, interesting state (e.g. cycle 10,000), then start formal from there: simulation gives depth, formal gives breadth."]]], ["In a typical chip team", [["Where is formal typically used in a chip team?", "Signoff (e.g. register banks with a register app), bug hunting (hangs, deadlock), equivalence (datapath vs C model; sequential after timing fixes). Assertions also run in simulation (ABV)."], ["Black box vs cut point?", "Black box: ignore a whole module (e.g. a multiplier); its outputs become free inputs. Cut point: the same for one internal signal."], ["What is the risk of a black box or cut point?", "The free signal can take values the real logic never makes: proofs stay valid, but you may get false failures that need assumptions."], ["What is assume-guarantee?", "Properties proven on one unit are used as assumptions on the next unit, so neither proof needs the whole system."], ["Why are covers often switched off in nightly regressions?", "They slow the simulator; they are switched on only for coverage runs."]]], ["Reading an assertion", [["Name each part: <code>a: assert property (@(posedge clk) disable iff (rst) v &amp;&amp; p &amp;&amp; !f |-> hit != 0) else $error(..);</code>", "Label (name); clock = when to check; <code>disable iff</code> = when not to; antecedent (IF); <code>|-></code> overlapped implication (same cycle); consequent (THEN); action block."], ["What is a vacuous pass?", "The antecedent is false, so the implication passes without checking anything."], ["Why <code>disable iff (rst)</code>?", "Values during reset are not meaningful, so the check is switched off while reset is active."], ["EBMC says PROVED for an assertion. Meaning?", "For every input sequence, from reset and forever, the property never fails."], ["How do you read a counterexample?", "Start with the property's signals: find the cycle where the antecedent is true and the consequent false, then trace back the cause. Ignore free values that don't matter."], ["Same property, two ways to check it?", "In simulation it is checked only on the tests that run (ABV). A formal tool proves it for every possible input sequence."]]], ["Reading a cover", [["Assertion vs cover?", "Assert: must always be true (failure = bug). Cover: <b>can this ever happen?</b> Hit = a trace from reset; unreachable = dead logic or a bug."], ["Why might a formal-only cover end with <code>##2 1</code>?", "It needs the design to keep running 2 more cycles after the target, ruling out fake hits in a dead-end state (no legal next step)."], ["Names of the covers made by <code>for (genvar w...) begin : WAY ... way_valid_c ...</code>?", "<code>WAY[0].way_valid_c</code> … <code>WAY[3].way_valid_c</code>: the loop name is part of the path, so a report says which way was never filled."], ["EBMC prints PROVED for a cover. Meaning?", "It found a trace from reset that reaches the target: reachable / hit. Other tools say covered or reached."]]]]}}; }
+/* Revision sheet (same questions as the printable PDFs) */
+function revSite() { return 'https://rohitkverma1998.github.io/formal-verification-course/'; }
+function setRevMode(m) {
+  $('revSheet').dataset.mode = m; store.set('fv-rev-mode', m);
+  [...document.querySelectorAll('.rev-mode button')].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+}
+function buildRev() {
+  const d = revData()[LESSONS[LI].n], box = $('revSheet'), REV_SITE = revSite();
+  $('revTools').hidden = !d;
+  if (!d) { $('revCount').textContent = ''; box.innerHTML = '<p class="none">The revision sheet for this lesson is coming soon.</p>'; return; }
+  let n = 0;
+  const rows = d.qa.map(([sec, items]) => `<tr class="sec"><td colspan="3">${sec}</td></tr>` +
+    items.map(([q, a]) => `<tr><td class="rn">${++n}</td><td class="rq">${q}</td><td class="ra"><span class="t">${a}</span></td></tr>`).join('')).join('');
+  box.innerHTML = `<div class="ph"><h1>Formal Verification · ${d.title} — interview revision</h1>
+    <div class="sub2">${n} questions · short, interview-style answers · Lesson video: <a href="${d.video}">${d.video}</a> · Interactive course: <a href="${REV_SITE}">${REV_SITE}</a></div></div>
+    <div class="who"><span>Name:</span><span>Date:</span><span class="s">Score: &nbsp; &nbsp; / ${n}</span></div>
+    <table><colgroup><col class="rn"><col class="rq"><col></colgroup>${rows}</table>`;
+  $('revCount').textContent = '· ' + n;
+  $('revPdfA').href = REV_SITE + 'revision/' + d.slug + '-answers.pdf';
+  $('revPdfB').href = REV_SITE + 'revision/' + d.slug + '-practice.pdf';
+  setRevMode(store.get('fv-rev-mode') === 'blank' ? 'blank' : 'ans');
+}
+[...document.querySelectorAll('.rev-mode button')].forEach(b => { b.onclick = () => setRevMode(b.dataset.m); });
+$('revPrint').onclick = () => window.print();
+/* View switch: Lesson (player + scenes), Interview drill, Real interview questions, or Revision sheet */
 function setView(v) {
   if (v !== 'lesson' && playing) pause();
   document.body.dataset.view = v;
   document.querySelector('main.layout').hidden = v !== 'lesson';
-  document.querySelector('section.drill:not(.realq)').hidden = v !== 'drill';
+  document.querySelector('section.drill:not(.realq):not(.revq)').hidden = v !== 'drill';
   document.querySelector('section.realq').hidden = v !== 'real';
+  document.querySelector('section.revq').hidden = v !== 'rev';
   [...$('views').children].forEach(b => { const on = b.dataset.v === v; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   store.set('fv-view', v);
 }
 [...$('views').children].forEach(b => { b.onclick = () => { setView(b.dataset.v); b.blur(); }; });
-{ const v = store.get('fv-view'); setView(v === 'drill' || v === 'real' ? v : 'lesson'); }
+{ const v = store.get('fv-view'); setView(['drill', 'real', 'rev'].includes(v) ? v : 'lesson'); }
 })();
 </script>

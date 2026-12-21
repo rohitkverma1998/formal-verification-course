@@ -31,6 +31,8 @@ The whole course is one file, `index.html`, with no build step and no tracking.
 
 Interview-style questions with short answers, one sheet per lesson, for revision. Each comes in two versions: with the
 answers next to the questions, or with blank space so you can write your own answers and check them later.
+They are also inside the course page: open a lesson and pick the **🖨 Revision sheet** tab, switch between "With answers"
+and "Blank", and press Print.
 
 | Lesson | With answers | Blank practice sheet |
 |---|---|---|
