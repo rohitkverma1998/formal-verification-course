@@ -3427,7 +3427,7 @@ const L3_SCENES = [
     `Check it cycle by cycle. Busy is one at cycle one, cycle two, cycle three, and cycle four. B runs from cycle one to cycle four, so busy throughout B matches.`,
     `Now imagine busy drops to zero at cycle three. The condition is broken in the middle of B, so the match fails right there, at cycle three.`,
     `Within says that one sequence happens somewhere inside the time span of another. A within B matches when A starts at or after the start of B, and ends at or before the end of B. A runs from cycle one to two, B from cycle one to four, so A within B matches.`,
-    `In short. And: both match, with the same start. Or: either one matches. Intersect: both match, with the same start and the same end. Throughout: a condition holds for the whole sequence. Within: one sequence fits inside the other.`
+    `Let us sum up the five operators. And: both match, with the same start. Or: either one matches. Intersect: both match, with the same start and the same end. Throughout: a condition holds for the whole sequence. Within: one sequence fits inside the other.`
   ],
   draw(r) {
     on(0, head(r, 'SEQUENCES', 'Sequence operators', 34));
@@ -6114,7 +6114,7 @@ const LESSONS = [
   { id: 'lesson-3', n: 3, tab: 'Lesson 3 · SVA', chapter: 'SystemVerilog Assertions (SVA): immediate and concurrent assertions, sequences, properties, implication, sampled-value functions',
     kicker: 'FV study · Lesson 3', title: 'SystemVerilog Assertions',
     sub: 'A narrated, animated lesson on how to write assertions, assumptions and covers in SVA, with worked examples on a small made-up design. Press play and listen. Practice questions are under Interview drill.',
-    scenes: L3_SCENES, drill: L3_DRILL, drillKey: 'fv-l3-drill', dur: 2925 },
+    scenes: L3_SCENES, drill: L3_DRILL, drillKey: 'fv-l3-drill', dur: 2927 },
   { id: 'lesson-4', n: 4, tab: 'Lesson 4 · FPV', chapter: 'formal property verification (FPV): inputs and outputs, the state-space picture, bringing up an FPV environment step by step (compile, covers, assumptions, assertions, clocks and resets), debugging the first runs, FPV versus simulation, and the four ways to use FPV',
     kicker: 'FV study · Lesson 4', title: 'Formal property verification',
     sub: 'A narrated, animated lesson on bringing up formal property verification on a small made-up design, with real results from a free formal tool at every debug step. Press play and listen. Practice questions are under Interview drill.',
