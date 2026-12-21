@@ -6180,6 +6180,37 @@ function showUpTo(i, k) { buildScene(i); requestAnimationFrame(() => { for (let 
 function clearTimers() { timers.forEach(clearTimeout); timers = []; }
 function stopSpeech() { tok++; clearTimers(); if (curAudio) { curAudio.pause(); curAudio = null; } if ('speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (e) {} } }
 const canSpeak = () => 'speechSynthesis' in window && voices.length > 0 && !voiceFailed;
+/* Keep the sound card awake while the voice speaks. Many laptops switch the audio chip off after about a second of
+   silence, and waking it again swallows the first sound of the next sentence. While speech is active a near-silent
+   tone (about -80 dB, far below hearing) keeps the audio output open; 8 s after the voice goes quiet it is paused.
+   If the output was asleep, the sentence starts 0.35 s later, once the chip is awake. */
+if ('speechSynthesis' in window && !speechSynthesis.__awake) (() => {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const rawSpeak = speechSynthesis.speak.bind(speechSynthesis), rawCancel = speechSynthesis.cancel.bind(speechSynthesis);
+  let ac = null, idle = null, gen = 0;
+  const wake = () => {                      // true when the output was asleep and needs a moment
+    clearTimeout(idle);
+    try {
+      if (!AC) return false;
+      if (!ac) {
+        ac = new AC();
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.value = 50; g.gain.value = 0.0001; o.connect(g); g.connect(ac.destination); o.start();
+        return true;
+      }
+      if (ac.state === 'running') return false;
+      ac.resume(); return true;
+    } catch (e) { return false; }
+  };
+  const rest = () => { clearTimeout(idle); idle = setTimeout(() => { if (ac && !speechSynthesis.speaking) ac.suspend().catch(() => {}); }, 8000); };
+  speechSynthesis.speak = u => {
+    u.addEventListener('end', rest); u.addEventListener('error', rest);
+    if (!wake()) return rawSpeak(u);
+    const my = gen; setTimeout(() => { if (my === gen) rawSpeak(u); }, 350);
+  };
+  speechSynthesis.cancel = () => { gen++; rawCancel(); };
+  speechSynthesis.__awake = true;
+})();
 
 function speak(text, done, attempt = 0, live = false) {
   let finished = false;
