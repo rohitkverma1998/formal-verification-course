@@ -37,6 +37,9 @@ and "Blank", and press Print.
 | Lesson | With answers | Blank practice sheet |
 |---|---|---|
 | 1 · Why formal verification? (65 short answer + 35 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-1-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-1-practice.pdf) |
+| 2 · Inside a formal tool (69 short answer + 38 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-2-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-2-practice.pdf) |
+| 3 · SystemVerilog Assertions (78 short answer + 44 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-3-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-3-practice.pdf) |
+| 4 · Formal property verification (69 short answer + 37 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-4-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-4-practice.pdf) |
 
 Real interview questions with our answers (also in each lesson's **★ Real interview questions** tab, with a Print button):
 [Lesson 1](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-1-real-questions.pdf) ·
