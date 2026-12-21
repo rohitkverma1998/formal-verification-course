@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1 · Why formal verification? · Questions with answers</title><style>
+@page { size: A4; margin: 10mm 10mm 11mm 10mm;
+  @bottom-center { content: "Formal Verification \00B7  Lesson 1 · Why formal verification? \00B7  answers \00B7  page " counter(page) " of " counter(pages);
+                   font: 7pt Arial, sans-serif; color: #777; } }
+* { box-sizing: border-box; }
+body { font: 8.6pt/1.22 Arial, Helvetica, sans-serif; color: #111; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.wrap { max-width: 190mm; margin: 0 auto; }
+h1 { font-size: 13pt; margin: 0 0 1mm; }
+.sub { font-size: 7.6pt; color: #444; margin-bottom: 2.5mm; }
+.sub a { color: #1a55a8; text-decoration: none; }
+.who { display: flex; gap: 4mm; margin: 0 0 2.5mm; font-size: 8pt; }
+.who span { flex: 1; border-bottom: 0.3mm solid #999; padding-bottom: 0.6mm; }
+.who span.s { flex: 0 0 30mm; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+col.n { width: 6mm; } col.q { width: 38%; }
+td { border: 0.25mm solid #c9c9c9; padding: 0.55mm 1.4mm; vertical-align: top; }
+tr { break-inside: avoid; page-break-inside: avoid; }
+td.n { color: #888; text-align: right; padding-right: 1mm; font-size: 7.4pt; }
+td.q { font-weight: 600; }
+tr.sec td { background: #e8eef7; font-weight: 700; font-size: 8.2pt; color: #1d3a66; padding: 0.8mm 1.6mm; border-color: #b9c7dc; }
+tr.sec { break-after: avoid; page-break-after: avoid; }
+code { font: 7.8pt Consolas, "DejaVu Sans Mono", monospace; background: #f1f1f1; padding: 0 0.6mm; border-radius: 0.6mm; }
+td.blank { height: 17mm; background: repeating-linear-gradient(to bottom, transparent 0, transparent 5.6mm, #dcdcdc 5.6mm, #dcdcdc 5.85mm); }
+.bar { margin: 3mm 0; font: 10pt Arial, sans-serif; }
+.bar a, .bar button { margin-right: 4mm; }
+@media print { .bar { display: none; } }
+</style></head><body><div class="wrap">
+<div class="bar"><button onclick="print()">Print / save as PDF (A4)</button>
+<a href="lesson-1-practice.html">Practice sheet (blank)</a> <a href="lesson-1-answers.pdf">PDF</a> <a href="../">Course</a></div>
+<h1>Formal Verification · Lesson 1 · Why formal verification? — interview revision</h1>
+<div class="sub">Questions with answers · 65 questions · short, interview-style answers · Lesson video: <a href="https://youtu.be/QbTJ0MiHRv4">https://youtu.be/QbTJ0MiHRv4</a> ·
+Interactive course: <a href="https://rohitkverma1998.github.io/formal-verification-course/">https://rohitkverma1998.github.io/formal-verification-course/</a></div>
+<table><colgroup><col class="n"><col class="q"><col></colgroup>
+<tr class="sec"><td colspan="3">Simulation vs formal</td></tr>
+<tr><td class="n">1</td><td class="q">Define formal verification in one sentence.</td><td>Using tools that mathematically analyse the <b>whole space</b> of a design's possible behaviours, instead of computing results for particular input values.</td></tr>
+<tr><td class="n">2</td><td class="q">What is one “behaviour” of a design?</td><td>One complete run: the inputs, cycle by cycle, plus everything the design does in response.</td></tr>
+<tr><td class="n">3</td><td class="q">A formal tool does not secretly run every simulation. What does it do?</td><td>Turns design + property into one big logic formula and reasons about all behaviours together (SAT / BDD algorithms), never listing cases one by one.</td></tr>
+<tr><td class="n">4</td><td class="q">What are the possible answers of a formal run?</td><td><b>Proof</b> (can never fail), <b>counterexample</b> (a cycle-by-cycle trace of a failure), or <b>inconclusive / bounded</b> when it runs out of time or memory.</td></tr>
+<tr><td class="n">5</td><td class="q">What was the 1994 FDIV bug, and why did simulation miss it?</td><td>A few wrong entries in the divider's lookup table gave wrong results for rare divisions. Only rare operands used them, and no test hit them. Cost ≈ $475M.</td></tr>
+<tr><td class="n">6</td><td class="q">Explain “darts vs paint roller”.</td><td>Each simulation test is a dart hitting one point of the behaviour space; formal covers the whole space at once, including the gaps where bugs hide.</td></tr>
+<tr class="sec"><td colspan="3">State explosion</td></tr>
+<tr><td class="n">7</td><td class="q">How long to simulate every input of a 32-bit adder (inputs A, B) at ~10<sup>6</sup> tests/s?</td><td>2<sup>32</sup>×2<sup>32</sup> = 2<sup>64</sup> pairs; 2<sup>64</sup>/2<sup>20</sup> = 2<sup>44</sup> s ≈ half a million years.</td></tr>
+<tr><td class="n">8</td><td class="q">What is the state explosion problem?</td><td>Behaviours grow <b>exponentially</b> with inputs, state bits and cycles. Each extra flop doubles the number of states.</td></tr>
+<tr><td class="n">9</td><td class="q">Why do flops make it far worse than a combinational adder?</td><td>Outputs depend on history, so each extra cycle multiplies the input sequences again (≈ 2<sup>inputs×cycles</sup>).</td></tr>
+<tr class="sec"><td colspan="3">The sea-of-gates story (equivalence)</td></tr>
+<tr><td class="n">10</td><td class="q">Why was simulation not enough for the hand-drawn gate block?</td><td>n inputs need 2<sup>n</sup> tests; the regression tried only a few rows, and running all would take weeks with only days left.</td></tr>
+<tr><td class="n">11</td><td class="q">How was it verified formally?</td><td>The truth table was written as simple RTL (a <code>case</code>) and an equivalence tool compared it with the gates for every input.</td></tr>
+<tr><td class="n">12</td><td class="q">The tool found one mismatching input. Why was the design still accepted?</td><td>That input (1101) was a <b>don't-care</b>: its output does not matter, so every row that matters was proven equal.</td></tr>
+<tr><td class="n">13</td><td class="q">How would you stop the tool reporting a don't-care row?</td><td>Constrain it away (assume that input never occurs) or mark the reference output as don't-care.</td></tr>
+<tr class="sec"><td colspan="3">Six advantages of formal</td></tr>
+<tr><td class="n">14</td><td class="q">Name the six advantages.</td><td>Complete coverage; minimal counterexamples; corner cases; state/output-driven analysis; unbounded (infinite) behaviours; proof against the spec is the right way to show correctness.</td></tr>
+<tr><td class="n">15</td><td class="q">Why is a formal counterexample usually much shorter than a failing simulation?</td><td>The tool searches depth by depth from reset, so it returns the <b>shortest</b> trace (e.g. 10 cycles instead of a failure buried at cycle 4731).</td></tr>
+<tr><td class="n">16</td><td class="q">Why does formal find corner cases simulation misses?</td><td>Every input is free unless an assumption restricts it, so odd combinations are tried automatically. A testbench limits inputs, often without anyone noticing.</td></tr>
+<tr><td class="n">17</td><td class="q">What is state-driven / output-driven analysis?</td><td>Start from the target: “can this state or output ever be reached?” The tool finds a path, or proves none exists. No need to steer inputs.</td></tr>
+<tr><td class="n">18</td><td class="q">Safety vs liveness?</td><td><b>Safety</b>: something bad never happens (a failure is a finite trace). <b>Liveness</b>: something good eventually happens (every <code>req</code> eventually gets <code>gnt</code>).</td></tr>
+<tr><td class="n">19</td><td class="q">Why can't simulation prove a liveness property?</td><td>It always stops after finite cycles: a grant that hasn't come yet could be late or never. Formal reasons about unbounded time.</td></tr>
+<tr class="sec"><td colspan="3">Usage models</td></tr>
+<tr><td class="n">20</td><td class="q">What are the three usage models?</td><td><b>Complete coverage</b> (formal is the main verification), <b>bug hunting</b> (supplements simulation on risky logic), <b>design exploration</b> (ask the tool to reach a state).</td></tr>
+<tr><td class="n">21</td><td class="q">When do you pick bug hunting instead of a full proof?</td><td>The block is too big to prove, or contains parts formal can't model (e.g. analog). Aim formal at the risky area, e.g. FIFO-full logic.</td></tr>
+<tr><td class="n">22</td><td class="q">“Specify the destination, not the journey” — meaning?</td><td>You write only the goal (a <code>cover property</code>); the tool finds the input sequence from reset, or proves it unreachable.</td></tr>
+<tr class="sec"><td colspan="3">The formal family: ABV, FPV, FEV</td></tr>
+<tr><td class="n">23</td><td class="q">Property vs assertion?</td><td>Property: a statement that must always hold. Assertion: that property written in a checkable language (SVA) and asserted on the design.</td></tr>
+<tr><td class="n">24</td><td class="q">Is assertion-based verification (ABV) formal?</td><td>Not by itself. ABV = writing assertions; most run in simulation, checked only on the tests run. <b>FPV</b> = a formal tool proves them for every input sequence.</td></tr>
+<tr><td class="n">25</td><td class="q">Name the five FPV flavours.</td><td>Early design exercise; signoff-quality FPV; bug-hunting FPV; unreachable coverage elimination; specialised apps (protocols, connectivity, control registers, post-silicon debug).</td></tr>
+<tr><td class="n">26</td><td class="q">What is unreachable coverage elimination?</td><td>Formal proves that coverage points simulation never hit can <b>never</b> be hit, so nobody wastes time chasing them.</td></tr>
+<tr><td class="n">27</td><td class="q">FPV vs FEV in one line.</td><td>FPV checks a design against <b>properties</b>; FEV checks a design against <b>another design</b>.</td></tr>
+<tr><td class="n">28</td><td class="q">Three common uses of FEV?</td><td>RTL vs gate netlist after synthesis; feature change (old RTL vs new RTL with the feature off); high-level C/C++ model vs RTL.</td></tr>
+<tr><td class="n">29</td><td class="q">How does feature-change verification show nothing old was broken?</td><td>Old RTL ≡ new RTL with the new feature disabled, for every input ⇒ the old behaviour is unchanged.</td></tr>
+<tr class="sec"><td colspan="3">History</td></tr>
+<tr><td class="n">30</td><td class="q">What is model checking?</td><td>Give a tool a finite state machine + a temporal-logic spec; it <b>automatically</b> proves it or gives a counterexample. 1980s; Clarke, Emerson, Sifakis (Turing Award 2007).</td></tr>
+<tr><td class="n">31</td><td class="q">What made model checking practical on real hardware?</td><td>Binary decision diagrams (BDDs), early 1990s: huge sets of states stored as one compact graph instead of a list.</td></tr>
+<tr><td class="n">32</td><td class="q">Why did model checking appeal to hardware teams more than hand-guided proofs?</td><td>It is automatic: nobody has to guide the proof step by step.</td></tr>
+<tr class="sec"><td colspan="3">Why equivalence came first</td></tr>
+<tr><td class="n">33</td><td class="q">Why was RTL-vs-netlist equivalence the first commercial formal success?</td><td>Synthesis is <b>state-matching</b>: each RTL flop has a matching netlist flop. Cut there and compare many small combinational clouds — no reasoning across cycles.</td></tr>
+<tr><td class="n">34</td><td class="q">What are key points?</td><td>The matched cut points: corresponding flops, plus primary inputs and outputs.</td></tr>
+<tr><td class="n">35</td><td class="q">Why is property verification harder than combinational equivalence?</td><td>Properties span many cycles, so the tool must reason through the flops over time (sequential), not just compare logic clouds.</td></tr>
+<tr><td class="n">36</td><td class="q">When do you need sequential equivalence instead?</td><td>When flops no longer match 1:1, e.g. the RTL was changed to fix timing (retiming, pipeline changes, FSM re-encoding).</td></tr>
+<tr class="sec"><td colspan="3">Limits and heuristics</td></tr>
+<tr><td class="n">37</td><td class="q">What do Gödel (1931) and Turing (1936) imply for formal tools?</td><td>Some true statements are unprovable; the halting problem is undecidable. So no universal tool can always answer every question.</td></tr>
+<tr><td class="n">38</td><td class="q">Then why does formal work on hardware?</td><td>A chip has finitely many flops and inputs, so every question is decidable in principle. The real limit is <b>capacity</b> (time, memory).</td></tr>
+<tr><td class="n">39</td><td class="q">What is SAT?</td><td>Given a Boolean formula: is there a 0/1 assignment to its variables that makes it true?</td></tr>
+<tr><td class="n">40</td><td class="q">SAT is NP-complete (Cook, 1971). What does that mean in practice?</td><td>Checking an answer is easy; no known method always finds one quickly. Worst case ~2<sup>n</sup>, so tools can time out on big designs.</td></tr>
+<tr><td class="n">41</td><td class="q">What is a heuristic and why do formal tools rely on them?</td><td>A rule of thumb that works on most real cases but is not guaranteed (e.g. which variable to try first). It makes tools fast on typical hardware despite worst-case hardness.</td></tr>
+<tr><td class="n">42</td><td class="q">Formal covers only part of a design. What is that part worth?</td><td>Every behaviour inside it is <b>proven</b>, not sampled — equal to an exponential number of simulations.</td></tr>
+<tr class="sec"><td colspan="3">Tricks to make formal fit</td></tr>
+<tr><td class="n">43</td><td class="q">Name the nine complexity tricks.</td><td>State matching, bounded proofs, proof decomposition, targeted verification, size reduction, case splitting, design abstraction, data abstraction, semi-formal.</td></tr>
+<tr><td class="n">44</td><td class="q">A bounded proof to depth 20: what does it guarantee, and what not?</td><td>No input sequence can fail the property within 20 cycles of reset. A failure needing 21+ cycles could still exist.</td></tr>
+<tr><td class="n">45</td><td class="q">Decompose <code>(A || B) |-> C</code>.</td><td><code>A |-> C</code> and <code>B |-> C</code>. Proving both proves the original.</td></tr>
+<tr><td class="n">46</td><td class="q">Size reduction: an example, and its risk?</td><td>Prove 4 entries × 4 bits instead of 1024 × 64: same logic, most bugs still show. Risk: bugs that only exist at full size (e.g. a counter too narrow).</td></tr>
+<tr><td class="n">47</td><td class="q">What is case splitting?</td><td>Run the proof once per case (mode fixed to 0, then to 1). Each run is simpler; together they cover everything.</td></tr>
+<tr><td class="n">48</td><td class="q">Design abstraction on a timer that counts to 1,000,000?</td><td>Let the counter take any value, so the timeout is reachable at once. It adds behaviours: a proof still holds, a failure must be checked as real.</td></tr>
+<tr><td class="n">49</td><td class="q">What is data abstraction?</td><td>When logic only routes data, restrict data to a few patterns (packet types, mostly zeros). Control is fully checked with far fewer values.</td></tr>
+<tr><td class="n">50</td><td class="q">What is semi-formal verification?</td><td>Simulate to a deep, interesting state (e.g. cycle 10,000), then start formal from there: simulation gives depth, formal gives breadth.</td></tr>
+<tr class="sec"><td colspan="3">In a typical chip team</td></tr>
+<tr><td class="n">51</td><td class="q">Where is formal typically used in a chip team?</td><td>Signoff (e.g. register banks with a register app), bug hunting (hangs, deadlock), equivalence (datapath vs C model; sequential after timing fixes). Assertions also run in simulation (ABV).</td></tr>
+<tr><td class="n">52</td><td class="q">Black box vs cut point?</td><td>Black box: ignore a whole module (e.g. a multiplier); its outputs become free inputs. Cut point: the same for one internal signal.</td></tr>
+<tr><td class="n">53</td><td class="q">What is the risk of a black box or cut point?</td><td>The free signal can take values the real logic never makes: proofs stay valid, but you may get false failures that need assumptions.</td></tr>
+<tr><td class="n">54</td><td class="q">What is assume-guarantee?</td><td>Properties proven on one unit are used as assumptions on the next unit, so neither proof needs the whole system.</td></tr>
+<tr><td class="n">55</td><td class="q">Why are covers often switched off in nightly regressions?</td><td>They slow the simulator; they are switched on only for coverage runs.</td></tr>
+<tr class="sec"><td colspan="3">Reading an assertion</td></tr>
+<tr><td class="n">56</td><td class="q">Name each part: <code>a: assert property (@(posedge clk) disable iff (rst) v &amp;&amp; p &amp;&amp; !f |-> hit != 0) else $error(..);</code></td><td>Label (name); clock = when to check; <code>disable iff</code> = when not to; antecedent (IF); <code>|-></code> overlapped implication (same cycle); consequent (THEN); action block.</td></tr>
+<tr><td class="n">57</td><td class="q">What is a vacuous pass?</td><td>The antecedent is false, so the implication passes without checking anything.</td></tr>
+<tr><td class="n">58</td><td class="q">Why <code>disable iff (rst)</code>?</td><td>Values during reset are not meaningful, so the check is switched off while reset is active.</td></tr>
+<tr><td class="n">59</td><td class="q">EBMC says PROVED for an assertion. Meaning?</td><td>For every input sequence, from reset and forever, the property never fails.</td></tr>
+<tr><td class="n">60</td><td class="q">How do you read a counterexample?</td><td>Start with the property's signals: find the cycle where the antecedent is true and the consequent false, then trace back the cause. Ignore free values that don't matter.</td></tr>
+<tr><td class="n">61</td><td class="q">Same property, two ways to check it?</td><td>In simulation it is checked only on the tests that run (ABV). A formal tool proves it for every possible input sequence.</td></tr>
+<tr class="sec"><td colspan="3">Reading a cover</td></tr>
+<tr><td class="n">62</td><td class="q">Assertion vs cover?</td><td>Assert: must always be true (failure = bug). Cover: <b>can this ever happen?</b> Hit = a trace from reset; unreachable = dead logic or a bug.</td></tr>
+<tr><td class="n">63</td><td class="q">Why might a formal-only cover end with <code>##2 1</code>?</td><td>It needs the design to keep running 2 more cycles after the target, ruling out fake hits in a dead-end state (no legal next step).</td></tr>
+<tr><td class="n">64</td><td class="q">Names of the covers made by <code>for (genvar w...) begin : WAY ... way_valid_c ...</code>?</td><td><code>WAY[0].way_valid_c</code> … <code>WAY[3].way_valid_c</code>: the loop name is part of the path, so a report says which way was never filled.</td></tr>
+<tr><td class="n">65</td><td class="q">EBMC prints PROVED for a cover. Meaning?</td><td>It found a trace from reset that reaches the target: reachable / hit. Other tools say covered or reached.</td></tr>
+</table></div></body></html>

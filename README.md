@@ -27,6 +27,15 @@ for this course.
 
 The whole course is one file, `index.html`, with no build step and no tracking.
 
+## Printable revision sheets (A4)
+
+Interview-style questions with short answers, one sheet per lesson, for revision. Each comes in two versions: with the
+answers next to the questions, or with blank space so you can write your own answers and check them later.
+
+| Lesson | With answers | Blank practice sheet |
+|---|---|---|
+| 1 · Why formal verification? (65 questions) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-1-answers.pdf) · [web](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-1-answers.html) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-1-practice.pdf) · [web](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-1-practice.html) |
+
 ## Real tool results, inside the lessons
 
 The demo designs are real SystemVerilog, checked with **EBMC**, a free, open-source formal tool
