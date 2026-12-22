@@ -5,7 +5,7 @@
 **Watch on YouTube:** [Formal Verification playlist](https://www.youtube.com/playlist?list=PLVWpIDxqivZ8) on the
 [VLSI From Zero](https://www.youtube.com/@VLSIFromZero) channel, with exact English captions.
 
-Four lessons, each about 50 minutes, played in the browser with a voice you can choose (Microsoft Edge has a good
+Five lessons, each about 50 minutes, played in the browser with a voice you can choose (Microsoft Edge has a good
 English (India) voice, "Neerja"). Every term is defined and every idea is shown step by step on an example.
 
 1. **Why formal?** What formal verification is, where it fits next to simulation, its limits, and how teams make it scale.
@@ -17,12 +17,15 @@ English (India) voice, "Neerja"). Every term is defined and every idea is shown 
 4. **Formal property verification.** Bringing up FPV step by step on a small design: covers first, assumptions,
    assertions, clocks and resets, then four real debug runs; FPV versus simulation and the four ways to use it.
    ([video](https://youtu.be/D1FAe19fcV4))
+5. **Formal for design exploration.** How designers use formal on brand-new RTL before any testbench exists: covers as
+   questions, the exploration loop, bug or illegal input, the over-constraint trap, shrinking a design, and handing the
+   properties on. ([video](https://youtu.be/SWKhuGwfa1Y))
 
 Each lesson also has an interview-style drill, and a **Real interview questions** list: questions people report being
 asked, copied from public pages with a link to each source (and the company, when the page names it), with short
 answers written for this course.
 
-The explanations, the examples and the small made-up demo designs (a toy cache, a FIFO, an arbiter, a delay line and a debug-port unlock block) are written
+The explanations, the examples and the small made-up demo designs (a toy cache, a FIFO, an arbiter, a delay line, a debug-port unlock block and a credit-based sender) are written
 for this course.
 
 The whole course is one file, `index.html`, with no build step and no tracking.
@@ -67,6 +70,11 @@ The demo designs are real SystemVerilog, checked with **EBMC**, a free, open-sou
 | 4 · Run 1 | a cover reached too early exposes a missing assumption (the test-mode pin) |
 | 4 · Run 2 | a cover trace finds the key the RTL really accepts: a typo in a constant |
 | 4 · Runs 3 and 4 | a wrong key that still opens the port (low-byte compare), then a clean run and full proofs by k-induction |
+| 5 · Run 1 | a counterexample built from an illegal input (a credit returned that was never owed): add an assumption |
+| 5 · Run 2 | three hints to one bug: an odd cover waveform, a "six sends in a row" cover never reached, and a 4-cycle counterexample (a returned credit is lost) |
+| 5 · The over-constraint trap | a too-strong assumption makes every assertion pass, but a cover goes unreachable |
+| 5 · Run 3 | after the fix: performance answers from cover traces, a design choice found (no bypass), full proofs by k-induction |
+| 5 · Shrink to explore | the 32-credit design: a cover "not reached up to bound 12" is just too short a run (reached at cycle 33) |
 
 ### Run it yourself
 
@@ -78,4 +86,4 @@ python3 run_examples.py          # needs ebmc on PATH, or EBMC=/path/to/ebmc
 It runs every check (each takes well under a second) and writes `results/summary.txt` plus, for every failure, the
 shortest counterexample as a table (`results/*.trace.txt`). Each design has three files: `x.sv` (the design),
 `x_props.sv` (its properties) and `x_formal.sv` (a small top that connects the two). Planted bugs and lesson variants
-are switched on with `-D BUG`, `-D HELPER`, `-D DEFAULTS`, `-D SAME_CYCLE`, `-D NO_DISABLE`, `-D VAR_DELAY`, `-D PLAN`, `-D TYPO`, `-D LOOSE` and `-D NO_TM_ASSUME`. Covers get their shortest trace too.
+are switched on with `-D BUG`, `-D HELPER`, `-D DEFAULTS`, `-D SAME_CYCLE`, `-D NO_DISABLE`, `-D VAR_DELAY`, `-D PLAN`, `-D TYPO`, `-D LOOSE`, `-D NO_TM_ASSUME`, `-D NO_OWED_ASSUME`, `-D OVER` and `-D BIG`. Covers get their shortest trace too.

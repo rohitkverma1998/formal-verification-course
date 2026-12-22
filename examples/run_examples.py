@@ -40,9 +40,17 @@ CASES = [
     ("unlock_run3",       "unlock", ["--bound", "10"], ["LOOSE"], ["only_w2"], "L4 run 3"),
     ("unlock_run4",       "unlock", ["--bound", "10"], [], ["unlocked_c", "relock_c"], "L4 run 4"),
     ("unlock_full",       "unlock", ["--k-induction", "--bound", "4"], [], None, "L4 run 4"),
+    # Lesson 5: exploring a new design (credit-based sender) before any testbench exists
+    ("credit_run1",       "credit", ["--bound", "12"], ["BUG", "NO_OWED_ASSUME"], ["credits_max"], "L5 run 1"),
+    ("credit_run2",       "credit", ["--bound", "12"], ["BUG"], ["empty_c", "conserve"], "L5 run 2"),
+    ("credit_over",       "credit", ["--bound", "12"], ["BUG", "OVER"], None, "L5 over-constrained"),
+    ("credit_fixed",      "credit", ["--bound", "12"], [], ["stream6_c", "refill_c"], "L5 run 3"),
+    ("credit_full",       "credit", ["--k-induction", "--bound", "2"], [], None, "L5 run 3"),
+    ("credit_big12",      "credit", ["--bound", "12"], ["BIG"], None, "L5 shrink"),
+    ("credit_big40",      "credit", ["--bound", "40"], ["BIG"], ["empty_c"], "L5 shrink"),
 ]
 
-LINE = re.compile(r"^\[(?:\w+_formal\.props\.)?(.+?)\]\s.*?:?\s*(PROVED up to bound \d+|PROVED|REFUTED|INCONCLUSIVE|ASSUMED|UNSUPPORTED[^\n]*)\s*$")
+LINE = re.compile(r"^\[(?:\w+_formal\.props\.)?(.+?)\]\s.*?:?\s*(PROVED up to bound \d+|PROVED|REFUTED up to bound \d+|REFUTED|INCONCLUSIVE|ASSUMED|UNSUPPORTED[^\n]*)\s*$")
 
 
 def ebmc(design, opts, defines, prop=None, json_out=None):
@@ -76,7 +84,7 @@ def is_cover(prop):
 def shortest_trace(name, design, defines, prop):
     """Raise the BMC bound one step at a time until the property fails (or, for a cover, is hit):
     that trace is the shortest."""
-    for bound in range(1, 31):
+    for bound in range(1, 41):
         js = os.path.join(OUT, "_trace.json")
         _, text, _ = ebmc(design, ["--bound", str(bound)], defines, prop, js)
         if statuses(text).get(prop) == ("PROVED" if is_cover(prop) else "REFUTED"):
@@ -88,8 +96,8 @@ def shortest_trace(name, design, defines, prop):
 
 
 # Internal wires and data that do not help explain the failure.
-HIDE = {"din", "dout", "mem", "do_push", "do_pop", "nxt", "tags", "w0", "w1", "v", "third_ok", "KEY", "RELOCK", "K0", "K1", "K2"}
-DECIMAL = {"count", "wr_ptr", "rd_ptr", "fill_tag", "lookup_tag", "tag"}
+HIDE = {"din", "dout", "mem", "do_push", "do_pop", "nxt", "tags", "w0", "w1", "v", "third_ok", "KEY", "RELOCK", "K0", "K1", "K2", "N"}
+DECIMAL = {"credits", "count", "wr_ptr", "rd_ptr", "fill_tag", "lookup_tag", "tag"}
 HEX = {"key"}
 
 

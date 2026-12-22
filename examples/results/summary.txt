@@ -215,3 +215,86 @@
    only_w0                      PROVED
    only_w1                      PROVED
    only_w2                      PROVED
+== credit_run1  (L5 run 1, 0.0 s)
+   ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 12 -D BUG -D NO_OWED_ASSUME
+   empty_c                      PROVED
+   refill_c                     PROVED
+   send_ret_c                   PROVED
+   bypass_c                     REFUTED up to bound 12
+   stream6_c                    PROVED
+   credits_max                  REFUTED
+   no_overspend                 PROVED up to bound 12
+   conserve                     REFUTED
+   credits_max: shortest counterexample 2 cycles -> results/credit_run1.trace.txt
+== credit_run2  (L5 run 2, 0.0 s)
+   ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 12 -D BUG
+   ret_only_if_owed             ASSUMED
+   empty_c                      PROVED
+   refill_c                     PROVED
+   send_ret_c                   PROVED
+   bypass_c                     REFUTED up to bound 12
+   stream6_c                    REFUTED up to bound 12
+   credits_max                  PROVED up to bound 12
+   no_overspend                 PROVED up to bound 12
+   conserve                     REFUTED
+   empty_c: shortest trace 5 cycles -> results/credit_run2.empty_c.trace.txt
+   conserve: shortest counterexample 3 cycles -> results/credit_run2.conserve.trace.txt
+== credit_over  (L5 over-constrained, 0.0 s)
+   ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 12 -D BUG -D OVER
+   ret_only_if_owed             ASSUMED
+   no_same_cycle                ASSUMED
+   empty_c                      PROVED
+   refill_c                     PROVED
+   send_ret_c                   REFUTED up to bound 12
+   bypass_c                     REFUTED up to bound 12
+   stream6_c                    REFUTED up to bound 12
+   credits_max                  PROVED up to bound 12
+   no_overspend                 PROVED up to bound 12
+   conserve                     PROVED up to bound 12
+== credit_fixed  (L5 run 3, 0.0 s)
+   ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 12
+   ret_only_if_owed             ASSUMED
+   empty_c                      PROVED
+   refill_c                     PROVED
+   send_ret_c                   PROVED
+   bypass_c                     REFUTED up to bound 12
+   stream6_c                    PROVED
+   credits_max                  PROVED up to bound 12
+   no_overspend                 PROVED up to bound 12
+   conserve                     PROVED up to bound 12
+   stream6_c: shortest trace 6 cycles -> results/credit_fixed.stream6_c.trace.txt
+   refill_c: shortest trace 9 cycles -> results/credit_fixed.refill_c.trace.txt
+== credit_full  (L5 run 3, 0.0 s)
+   ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --k-induction --bound 2
+   ret_only_if_owed             ASSUMED
+   empty_c                      INCONCLUSIVE
+   refill_c                     UNSUPPORTED: unsupported by k-induction
+   send_ret_c                   PROVED
+   bypass_c                     REFUTED
+   stream6_c                    UNSUPPORTED: unsupported by k-induction
+   credits_max                  INCONCLUSIVE
+   no_overspend                 PROVED
+   conserve                     PROVED
+== credit_big12  (L5 shrink, 0.0 s)
+   ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 12 -D BIG
+   ret_only_if_owed             ASSUMED
+   empty_c                      REFUTED up to bound 12
+   refill_c                     REFUTED up to bound 12
+   send_ret_c                   PROVED
+   bypass_c                     REFUTED up to bound 12
+   stream6_c                    PROVED
+   credits_max                  PROVED up to bound 12
+   no_overspend                 PROVED up to bound 12
+   conserve                     PROVED up to bound 12
+== credit_big40  (L5 shrink, 1.0 s)
+   ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 40 -D BIG
+   ret_only_if_owed             ASSUMED
+   empty_c                      PROVED
+   refill_c                     REFUTED up to bound 40
+   send_ret_c                   PROVED
+   bypass_c                     REFUTED up to bound 40
+   stream6_c                    PROVED
+   credits_max                  PROVED up to bound 40
+   no_overspend                 PROVED up to bound 40
+   conserve                     PROVED up to bound 40
+   empty_c: shortest trace 33 cycles -> results/credit_big40.trace.txt

@@ -3,7 +3,7 @@
   "case": "tcache_prove",
   "scene": "L1 S15",
   "command": "ebmc tcache.sv tcache_props.sv tcache_formal.sv --top tcache_formal --reset tcache_formal.rst==1 --k-induction --bound 1",
-  "seconds": 0.01,
+  "seconds": 0.02,
   "results": {
    "cache_hit_when_present": "PROVED",
    "WAY[0].way_valid_c": "INCONCLUSIVE",
@@ -45,7 +45,7 @@
   "case": "fifo8_bmc",
   "scene": "L2 S13",
   "command": "ebmc fifo8.sv fifo8_props.sv fifo8_formal.sv --top fifo8_formal --reset fifo8_formal.rst==1 --bound 20",
-  "seconds": 0.25,
+  "seconds": 0.24,
   "results": {
    "fifo_no_push_when_full": "ASSUMED",
    "full_ptrs_meet": "PROVED up to bound 20",
@@ -84,7 +84,7 @@
   "case": "fifo8_helper",
   "scene": "L2 S14",
   "command": "ebmc fifo8.sv fifo8_props.sv fifo8_formal.sv --top fifo8_formal --reset fifo8_formal.rst==1 --k-induction --bound 2 -D HELPER",
-  "seconds": 0.02,
+  "seconds": 0.03,
   "results": {
    "fifo_no_push_when_full": "ASSUMED",
    "full_ptrs_meet": "INCONCLUSIVE",
@@ -219,7 +219,7 @@
   "case": "dly_var_delay",
   "scene": "L3 S16",
   "command": "ebmc dly.sv dly_props.sv dly_formal.sv --top dly_formal --reset dly_formal.rst==1 --bound 10 -D VAR_DELAY",
-  "seconds": 0.0,
+  "seconds": 0.01,
   "results": {
    "(does not compile)": "expected constant expression, but got `dly_formal.props.delay'"
   }
@@ -228,7 +228,7 @@
   "case": "dly_generate",
   "scene": "L3 S16",
   "command": "ebmc dly.sv dly_props.sv dly_formal.sv --top dly_formal --reset dly_formal.rst==1 --bound 10",
-  "seconds": 0.01,
+  "seconds": 0.0,
   "results": {
    "am_delay_stable": "ASSUMED",
    "DEL[0].good_delay": "PROVED up to bound 10",
@@ -241,7 +241,7 @@
   "case": "dly_bug",
   "scene": "L3 S16",
   "command": "ebmc dly.sv dly_props.sv dly_formal.sv --top dly_formal --reset dly_formal.rst==1 --bound 10 -D BUG",
-  "seconds": 0.01,
+  "seconds": 0.0,
   "results": {
    "am_delay_stable": "ASSUMED",
    "DEL[0].good_delay": "PROVED up to bound 10",
@@ -364,6 +364,141 @@
    "only_w0": "PROVED",
    "only_w1": "PROVED",
    "only_w2": "PROVED"
+  }
+ },
+ {
+  "case": "credit_run1",
+  "scene": "L5 run 1",
+  "command": "ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 12 -D BUG -D NO_OWED_ASSUME",
+  "seconds": 0.02,
+  "results": {
+   "empty_c": "PROVED",
+   "refill_c": "PROVED",
+   "send_ret_c": "PROVED",
+   "bypass_c": "REFUTED up to bound 12",
+   "stream6_c": "PROVED",
+   "credits_max": "REFUTED",
+   "no_overspend": "PROVED up to bound 12",
+   "conserve": "REFUTED"
+  },
+  "shortest_counterexample_cycles": {
+   "credits_max": 2
+  }
+ },
+ {
+  "case": "credit_run2",
+  "scene": "L5 run 2",
+  "command": "ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 12 -D BUG",
+  "seconds": 0.03,
+  "results": {
+   "ret_only_if_owed": "ASSUMED",
+   "empty_c": "PROVED",
+   "refill_c": "PROVED",
+   "send_ret_c": "PROVED",
+   "bypass_c": "REFUTED up to bound 12",
+   "stream6_c": "REFUTED up to bound 12",
+   "credits_max": "PROVED up to bound 12",
+   "no_overspend": "PROVED up to bound 12",
+   "conserve": "REFUTED"
+  },
+  "shortest_cover_trace_cycles": {
+   "empty_c": 5
+  },
+  "shortest_counterexample_cycles": {
+   "conserve": 3
+  }
+ },
+ {
+  "case": "credit_over",
+  "scene": "L5 over-constrained",
+  "command": "ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 12 -D BUG -D OVER",
+  "seconds": 0.02,
+  "results": {
+   "ret_only_if_owed": "ASSUMED",
+   "no_same_cycle": "ASSUMED",
+   "empty_c": "PROVED",
+   "refill_c": "PROVED",
+   "send_ret_c": "REFUTED up to bound 12",
+   "bypass_c": "REFUTED up to bound 12",
+   "stream6_c": "REFUTED up to bound 12",
+   "credits_max": "PROVED up to bound 12",
+   "no_overspend": "PROVED up to bound 12",
+   "conserve": "PROVED up to bound 12"
+  }
+ },
+ {
+  "case": "credit_fixed",
+  "scene": "L5 run 3",
+  "command": "ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 12",
+  "seconds": 0.02,
+  "results": {
+   "ret_only_if_owed": "ASSUMED",
+   "empty_c": "PROVED",
+   "refill_c": "PROVED",
+   "send_ret_c": "PROVED",
+   "bypass_c": "REFUTED up to bound 12",
+   "stream6_c": "PROVED",
+   "credits_max": "PROVED up to bound 12",
+   "no_overspend": "PROVED up to bound 12",
+   "conserve": "PROVED up to bound 12"
+  },
+  "shortest_cover_trace_cycles": {
+   "stream6_c": 6,
+   "refill_c": 9
+  }
+ },
+ {
+  "case": "credit_full",
+  "scene": "L5 run 3",
+  "command": "ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --k-induction --bound 2",
+  "seconds": 0.01,
+  "results": {
+   "ret_only_if_owed": "ASSUMED",
+   "empty_c": "INCONCLUSIVE",
+   "refill_c": "UNSUPPORTED: unsupported by k-induction",
+   "send_ret_c": "PROVED",
+   "bypass_c": "REFUTED",
+   "stream6_c": "UNSUPPORTED: unsupported by k-induction",
+   "credits_max": "INCONCLUSIVE",
+   "no_overspend": "PROVED",
+   "conserve": "PROVED"
+  }
+ },
+ {
+  "case": "credit_big12",
+  "scene": "L5 shrink",
+  "command": "ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 12 -D BIG",
+  "seconds": 0.03,
+  "results": {
+   "ret_only_if_owed": "ASSUMED",
+   "empty_c": "REFUTED up to bound 12",
+   "refill_c": "REFUTED up to bound 12",
+   "send_ret_c": "PROVED",
+   "bypass_c": "REFUTED up to bound 12",
+   "stream6_c": "PROVED",
+   "credits_max": "PROVED up to bound 12",
+   "no_overspend": "PROVED up to bound 12",
+   "conserve": "PROVED up to bound 12"
+  }
+ },
+ {
+  "case": "credit_big40",
+  "scene": "L5 shrink",
+  "command": "ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 40 -D BIG",
+  "seconds": 1.04,
+  "results": {
+   "ret_only_if_owed": "ASSUMED",
+   "empty_c": "PROVED",
+   "refill_c": "REFUTED up to bound 40",
+   "send_ret_c": "PROVED",
+   "bypass_c": "REFUTED up to bound 40",
+   "stream6_c": "PROVED",
+   "credits_max": "PROVED up to bound 40",
+   "no_overspend": "PROVED up to bound 40",
+   "conserve": "PROVED up to bound 40"
+  },
+  "shortest_cover_trace_cycles": {
+   "empty_c": 33
   }
  }
 ]

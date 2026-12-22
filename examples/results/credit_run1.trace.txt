@@ -1,0 +1,8 @@
+credits_max fails; shortest counterexample, 3 cycles (0 = reset cycle)
+
+cycle          0      1      2
+rst            1      0      0
+want           1      0      0
+ret            0      1      0
+send           1      0      0
+credits        6      4      5
