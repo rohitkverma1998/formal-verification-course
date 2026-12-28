@@ -8012,13 +8012,13 @@ const L6_PART_B = [
     const ball = (x, v) => { const c = el('circle', { cx: x, cy: 230, r: 22 }, pic); T(pic, x, 237, v, 'td', 19, mid); return c; };
     const inB = BY.map((v, i) => ball(140 + i * 70, v)), outB = BY.map((v, i) => ball(680 + i * 70, v));
     T(pic, 210, 296, 'in: 5 first, then 9, then 3', 'tmuted', 14, mid);
-    T(pic, 750, 296, 'out: 5, 9, 3  ·  same values, same order', 'tmuted', 14, mid);
+    T(pic, 772, 296, 'out: 5, 9, 3  ·  same values, same order', 'tmuted', 14, mid);
     const c0 = rvG(r);
     T(c0, 480, 380, 'end-to-end check: every byte that goes in comes out unchanged, in order', 'tb', 18, mid);
     T(c0, 480, 414, 'it connects one end (in_data) with the other end (out_data)', 'tmuted', 15, mid);
     const trk = rvG(r);
     R(trk, 360, 330, 240, 64, 'chip', 10); T(trk, 480, 358, 'tracker', 'td acc', 18, mid); T(trk, 480, 380, 'modeling code', 'tmuted', 13, mid);
-    arrow(trk, 280, 254, 380, 330, 0, 4, 'edge'); arrow(trk, 580, 330, 680, 254, 0, 4, 'edge');
+    arrow(trk, 280, 254, 380, 330, 0, 4, 'edge'); arrow(trk, 580, 330, 640, 254, 0, 4, 'edge');
     T(trk, 350, 372, 'remember ONE byte', 'tb', 14, { 'text-anchor': 'end' }); T(trk, 610, 372, 'watch for it here', 'tb', 14);
     T(trk, 480, 446, 'it also counts the bytes in front of it', 'tb', 16, mid);
     T(trk, 480, 478, 'no list of every byte: just one', 'tmuted', 15, mid);
@@ -8150,7 +8150,7 @@ const L6_PART_B = [
     const lad = [4, 5, 6, 7].map((a, i) => {
       const c = chipEl(r, 60 + i * 215, 306, 195, 64, '', 'td', 16), ok = a === 4;
       T(c.g, 60 + i * 215 + 97, 332, 'cover: age == ' + a, 'tm', 14, mid);
-      T(c.g, 60 + i * 215 + 97, 357, ok ? 'reached ✓' : 'no trace ✗', ok ? 'tb pass' : 'tb fail', 15, mid);
+      T(c.g, 60 + i * 215 + 97, 357, ok ? 'reached ✓' : 'no trace in 20 cycles ✗', ok ? 'tb pass' : 'tb fail', 15, mid);
       tone(c, ok ? 'ok' : 'bad'); return c;
     });
     const tight = chipEl(r, 60, 392, 840, 52, 'tighten:  age <= 9   →   age <= 4   (the exact worst case)', 'td acc', 18); tone(tight, 'acc');
