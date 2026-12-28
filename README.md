@@ -33,6 +33,7 @@ English (India) voice, "Neerja"). Every term is defined and every idea is shown 
    flow, key points and logic cones, an RTL design against its gate netlist (a bad hand edit found, flops that do not
    match by name), sequential equivalence for a re-encoded state machine (full proof with a state map, two planted
    bugs), don't cares, setup and debugging.
+   ([video](https://youtu.be/JQR1UfDxbS8))
 
 Each lesson also has an interview-style drill, and a **Real interview questions** list: questions people report being
 asked, copied from public pages with a link to each source (and the company, when the page names it), with short
