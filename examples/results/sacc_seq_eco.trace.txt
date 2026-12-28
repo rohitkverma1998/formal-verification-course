@@ -1,0 +1,12 @@
+same_sum fails; shortest counterexample, 4 cycles (0 = reset cycle)
+
+cycle           0      1      2      3
+rst             1      0      0      0
+en              0      1      1      0
+din            00     6B     89     00
+sum_g          01     00     6B     F4
+sum_i          21     00     6B     F6
+full_g          0      0      0      0
+full_i          0      0      0      0
+gold.acc       01     00     6B     F4
+gate.acc       21     00     6B     F6

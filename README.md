@@ -5,7 +5,7 @@
 **Watch on YouTube:** [Formal Verification playlist](https://www.youtube.com/playlist?list=PLVWpIDxqivZ8) on the
 [VLSI From Zero](https://www.youtube.com/@VLSIFromZero) channel, with exact English captions.
 
-Seven lessons, each about 50 minutes, played in the browser with a voice you can choose (Microsoft Edge has a good
+Eight lessons, each about 50 minutes, played in the browser with a voice you can choose (Microsoft Edge has a good
 English (India) voice, "Neerja"). Every term is defined and every idea is shown step by step on an example.
 
 1. **Why formal?** What formal verification is, where it fits next to simulation, its limits, and how teams make it scale.
@@ -29,12 +29,16 @@ English (India) voice, "Neerja"). Every term is defined and every idea is shown 
    simulation hides), register checks generated from a register map (reset value, write-1-to-clear, address decode),
    full proofs, and a tour of the other apps.
    ([video](https://youtu.be/1cGIG0bs7TU))
+8. **Formal equivalence verification.** Proving two versions of a design behave the same: where it runs in a chip
+   flow, key points and logic cones, an RTL design against its gate netlist (a bad hand edit found, flops that do not
+   match by name), sequential equivalence for a re-encoded state machine (full proof with a state map, two planted
+   bugs), don't cares, setup and debugging.
 
 Each lesson also has an interview-style drill, and a **Real interview questions** list: questions people report being
 asked, copied from public pages with a link to each source (and the company, when the page names it), with short
 answers written for this course.
 
-The explanations, the examples and the small made-up demo designs (a toy cache, a FIFO, an arbiter, a delay line, a debug-port unlock block, a credit-based sender, a 2-entry valid/ready buffer, a tiny chip top, a 2-stage pipeline and a register block) are written
+The explanations, the examples and the small made-up demo designs (a toy cache, a FIFO, an arbiter, a delay line, a debug-port unlock block, a credit-based sender, a 2-entry valid/ready buffer, a tiny chip top, a 2-stage pipeline, a register block, a saturating accumulator and a packet controller) are written
 for this course.
 
 The whole course is one file, `index.html`, with no build step and no tracking.
@@ -55,6 +59,7 @@ and "Blank", and press Print.
 | 5 · Formal for design exploration (59 short answer + 32 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-5-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-5-practice.pdf) |
 | 6 · Formal to verify a design (32 short answer + 21 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-6-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-6-practice.pdf) |
 | 7 · Formal apps (32 short answer + 22 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-7-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-7-practice.pdf) |
+| 8 · Formal equivalence verification (34 short answer + 22 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-8-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-8-practice.pdf) |
 
 Real interview questions with our answers (also in each lesson's **★ Real interview questions** tab, with a Print button):
 [Lesson 1](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-1-real-questions.pdf) ·
@@ -63,7 +68,8 @@ Real interview questions with our answers (also in each lesson's **★ Real inte
 [Lesson 4](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-4-real-questions.pdf) ·
 [Lesson 5](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-5-real-questions.pdf) ·
 [Lesson 6](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-6-real-questions.pdf) ·
-[Lesson 7](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-7-real-questions.pdf)
+[Lesson 7](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-7-real-questions.pdf) ·
+[Lesson 8](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-8-real-questions.pdf)
 
 ## Real tool results, inside the lessons
 
@@ -98,6 +104,8 @@ The demo designs are real SystemVerilog, checked with **EBMC**, a free, open-sou
 | 7 · Connectivity | 7 checks generated from a connection table: swapped interrupts and an inverted pad mux fail at cycle 1; a timer tied off passes its check but its cover can never be reached; fixed, all 7 PROVED |
 | 7 · X propagation | a real simulation keeps an error flag at 0 (X-optimism); two copies of the design find it at cycle 2, plus a counter without reset; fixed, all PROVED |
 | 7 · Register checks | checks generated from a register map: a wrong reset value, a write-1-to-clear bit written like a normal one, an address-decode bug (one bug, six failures); full proofs with flop facts |
+| 8 · RTL against gates | the free Yosys tool synthesises the accumulator (54 gates + 8 flops) and proves all 17 key points; a bad hand edit leaves 2 unproven (01 + 03 gives 06, not 04); inverted, renamed flops leave 0 of 9 proven until induction |
+| 8 · Sequential equivalence | a binary and a one-hot state machine agree for 10 cycles; induction is INCONCLUSIVE even at depth 4, PROVED with a state map; a lost tail beat and a wrong reset state found |
 
 ### Run it yourself
 
@@ -109,10 +117,16 @@ python3 run_examples.py          # needs ebmc on PATH, or EBMC=/path/to/ebmc
 It runs every check (each takes well under a second) and writes `results/summary.txt` plus, for every failure, the
 shortest counterexample as a table (`results/*.trace.txt`). Each design has three files: `x.sv` (the design),
 `x_props.sv` (its properties) and `x_formal.sv` (a small top that connects the two). Planted bugs and lesson variants
-are switched on with `-D BUG`, `-D HELPER`, `-D DEFAULTS`, `-D SAME_CYCLE`, `-D NO_DISABLE`, `-D VAR_DELAY`, `-D PLAN`, `-D TYPO`, `-D LOOSE`, `-D NO_TM_ASSUME`, `-D NO_OWED_ASSUME`, `-D OVER`, `-D BIG`, `-D BUG_DATA`, `-D BUG_WRAP`, `-D SMALL`, `-D STRONG`, `-D NO_GAP`, `-D BUG_SWAP`, `-D BUG_MUX`, `-D BUG_TIE`, `-D BUG_ERR`, `-D BUG_NORST`, `-D NO_SAME_BYTE`, `-D BUG_W1C`, `-D BUG_DECODE`, `-D BUG_RESET` and `-D FULL`. Covers get their shortest trace too.
+are switched on with `-D BUG`, `-D HELPER`, `-D DEFAULTS`, `-D SAME_CYCLE`, `-D NO_DISABLE`, `-D VAR_DELAY`, `-D PLAN`, `-D TYPO`, `-D LOOSE`, `-D NO_TM_ASSUME`, `-D NO_OWED_ASSUME`, `-D OVER`, `-D BIG`, `-D BUG_DATA`, `-D BUG_WRAP`, `-D SMALL`, `-D STRONG`, `-D NO_GAP`, `-D BUG_SWAP`, `-D BUG_MUX`, `-D BUG_TIE`, `-D BUG_ERR`, `-D BUG_NORST`, `-D NO_SAME_BYTE`, `-D BUG_W1C`, `-D BUG_DECODE`, `-D BUG_RESET`, `-D FULL`, `-D ECO`, `-D MAP`, `-D BUG_SKIP` and `-D BUG_RST`. Covers get their shortest trace too.
 
 Lesson 7's apps: `chip/gen_conn.py` turns the connection table `chip/chip_conn.csv` into `chip_props.sv` and
 `chip_formal.sv`; `regs/gen_regs.py` turns the register map `regs/regs.csv` into `regs_props.sv` and `regs_formal.sv`
 (both are already generated; rerun them after editing a table). `xpipe/xpipe_formal.sv` holds the two copies for the
 X check, and `xpipe/xpipe_sim.sv` is the plain simulation shown in the lesson (free Icarus Verilog:
 `iverilog -g2012 -D BUG_ERR -D BUG_NORST -o sim xpipe.sv xpipe_sim.sv && vvp sim`).
+
+Lesson 8's equivalence checks: `sacc/make_netlists.py` synthesises `sacc/sacc.sv` with the free **Yosys** tool
+(part of the free OSS CAD Suite) into `sacc_gates.v`, plus the hand-edited `sacc_gates_eco.v` and the inverted-flop
+`sacc_gates_inv.v`. `run_examples.py` then runs Yosys's key-point equivalence commands (`equiv_make`, `equiv_simple`,
+`equiv_induct`, `equiv_status`) on each netlist if `yosys` is on PATH (or `YOSYS=/path/to/yosys`), and EBMC on the
+cycle-by-cycle tops `sacc/sacc_formal.sv` (RTL against gates) and `pktfsm/pktfsm_formal.sv` (binary against one-hot).

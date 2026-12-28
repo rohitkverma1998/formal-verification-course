@@ -219,7 +219,7 @@
   "case": "dly_var_delay",
   "scene": "L3 S16",
   "command": "ebmc dly.sv dly_props.sv dly_formal.sv --top dly_formal --reset dly_formal.rst==1 --bound 10 -D VAR_DELAY",
-  "seconds": 0.01,
+  "seconds": 0.0,
   "results": {
    "(does not compile)": "expected constant expression, but got `dly_formal.props.delay'"
   }
@@ -241,7 +241,7 @@
   "case": "dly_bug",
   "scene": "L3 S16",
   "command": "ebmc dly.sv dly_props.sv dly_formal.sv --top dly_formal --reset dly_formal.rst==1 --bound 10 -D BUG",
-  "seconds": 0.0,
+  "seconds": 0.01,
   "results": {
    "am_delay_stable": "ASSUMED",
    "DEL[0].good_delay": "PROVED up to bound 10",
@@ -257,7 +257,7 @@
   "case": "unlock_run1",
   "scene": "L4 run 1",
   "command": "ebmc unlock.sv unlock_props.sv unlock_formal.sv --top unlock_formal --reset unlock_formal.rst==1 --bound 10 -D TYPO -D LOOSE -D NO_TM_ASSUME",
-  "seconds": 0.02,
+  "seconds": 0.01,
   "results": {
    "cmd_legal": "ASSUMED",
    "locked_c": "PROVED",
@@ -530,7 +530,7 @@
   "case": "sbuf_hunt2",
   "scene": "L6 hunt 2",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 20 -D BUG_WRAP",
-  "seconds": 0.19,
+  "seconds": 0.2,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -581,7 +581,7 @@
   "case": "sbuf_deep",
   "scene": "L6 hunt 3",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 260 -D BUG_WRAP",
-  "seconds": 44.63,
+  "seconds": 42.67,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -782,7 +782,7 @@
   "case": "sbuf_signoff",
   "scene": "L6 signoff 2",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6 -D STRONG",
-  "seconds": 0.12,
+  "seconds": 0.13,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -853,7 +853,7 @@
   "case": "sbuf_no_gap_bmc",
   "scene": "L6 signoff 3",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 12 -D NO_GAP",
-  "seconds": 0.1,
+  "seconds": 0.11,
   "results": {
    "in_hold": "ASSUMED",
    "out_hold": "PROVED up to bound 12",
@@ -1032,7 +1032,7 @@
   "case": "xpipe_no_same",
   "scene": "L7 X setup",
   "command": "ebmc xpipe.sv xpipe_props.sv xpipe_formal.sv --top xpipe_formal --reset xpipe_formal.rst==1 --bound 10 -D NO_SAME_BYTE",
-  "seconds": 0.02,
+  "seconds": 0.01,
   "results": {
    "valid_known": "PROVED up to bound 10",
    "data_known": "REFUTED",
@@ -1069,7 +1069,7 @@
   "case": "xpipe_full",
   "scene": "L7 X 2",
   "command": "ebmc xpipe.sv xpipe_props.sv xpipe_formal.sv --top xpipe_formal --reset xpipe_formal.rst==1 --k-induction --bound 3",
-  "seconds": 0.02,
+  "seconds": 0.01,
   "results": {
    "same_byte": "ASSUMED",
    "valid_known": "PROVED",
@@ -1221,6 +1221,246 @@
    "wr_SCRATCH_c": "PROVED",
    "rd_unmapped": "PROVED",
    "EVT_set_c": "INCONCLUSIVE"
+  }
+ },
+ {
+  "case": "sacc_seq",
+  "scene": "L8 gates vs RTL",
+  "command": "ebmc sacc.sv sacc_gates.v sacc_gates_eco.v sacc_props.sv sacc_formal.sv --top sacc_formal --reset sacc_formal.rst==1 --bound 6",
+  "seconds": 0.02,
+  "results": {
+   "same_sum": "PROVED up to bound 6",
+   "same_full": "PROVED up to bound 6"
+  }
+ },
+ {
+  "case": "sacc_seq_eco",
+  "scene": "L8 bad ECO",
+  "command": "ebmc sacc.sv sacc_gates.v sacc_gates_eco.v sacc_props.sv sacc_formal.sv --top sacc_formal --reset sacc_formal.rst==1 --bound 6 -D ECO",
+  "seconds": 0.01,
+  "results": {
+   "same_sum": "REFUTED",
+   "same_full": "REFUTED"
+  },
+  "shortest_counterexample_cycles": {
+   "same_sum": 3
+  }
+ },
+ {
+  "case": "sacc_seq_ind",
+  "scene": "L8 key points",
+  "command": "ebmc sacc.sv sacc_gates.v sacc_gates_eco.v sacc_props.sv sacc_formal.sv --top sacc_formal --reset sacc_formal.rst==1 --k-induction --bound 1",
+  "seconds": 0.01,
+  "results": {
+   "same_sum": "PROVED",
+   "same_full": "INCONCLUSIVE"
+  }
+ },
+ {
+  "case": "sacc_seq_map",
+  "scene": "L8 key points",
+  "command": "ebmc sacc.sv sacc_gates.v sacc_gates_eco.v sacc_props.sv sacc_formal.sv --top sacc_formal --reset sacc_formal.rst==1 --k-induction --bound 1 -D MAP",
+  "seconds": 0.01,
+  "results": {
+   "same_sum": "PROVED",
+   "same_full": "PROVED"
+  }
+ },
+ {
+  "case": "pktfsm_bmc",
+  "scene": "L8 SEC 1",
+  "command": "ebmc pktfsm.sv pktfsm_props.sv pktfsm_formal.sv --top pktfsm_formal --reset pktfsm_formal.rst==1 --bound 10",
+  "seconds": 0.01,
+  "results": {
+   "same_busy": "PROVED up to bound 10",
+   "same_sop": "PROVED up to bound 10",
+   "same_eop": "PROVED up to bound 10",
+   "head_c": "PROVED",
+   "long_c": "PROVED",
+   "tail_c": "PROVED"
+  },
+  "shortest_cover_trace_cycles": {
+   "long_c": 4
+  }
+ },
+ {
+  "case": "pktfsm_ind",
+  "scene": "L8 SEC 2",
+  "command": "ebmc pktfsm.sv pktfsm_props.sv pktfsm_formal.sv --top pktfsm_formal --reset pktfsm_formal.rst==1 --k-induction --bound 1",
+  "seconds": 0.01,
+  "results": {
+   "same_busy": "INCONCLUSIVE",
+   "same_sop": "INCONCLUSIVE",
+   "same_eop": "INCONCLUSIVE",
+   "head_c": "INCONCLUSIVE",
+   "long_c": "UNSUPPORTED: unsupported by k-induction",
+   "tail_c": "INCONCLUSIVE"
+  }
+ },
+ {
+  "case": "pktfsm_ind4",
+  "scene": "L8 SEC 2",
+  "command": "ebmc pktfsm.sv pktfsm_props.sv pktfsm_formal.sv --top pktfsm_formal --reset pktfsm_formal.rst==1 --k-induction --bound 4",
+  "seconds": 0.01,
+  "results": {
+   "same_busy": "INCONCLUSIVE",
+   "same_sop": "INCONCLUSIVE",
+   "same_eop": "INCONCLUSIVE",
+   "head_c": "PROVED",
+   "long_c": "UNSUPPORTED: unsupported by k-induction",
+   "tail_c": "PROVED"
+  }
+ },
+ {
+  "case": "pktfsm_map",
+  "scene": "L8 SEC 2",
+  "command": "ebmc pktfsm.sv pktfsm_props.sv pktfsm_formal.sv --top pktfsm_formal --reset pktfsm_formal.rst==1 --k-induction --bound 1 -D MAP",
+  "seconds": 0.01,
+  "results": {
+   "same_busy": "PROVED",
+   "same_sop": "PROVED",
+   "same_eop": "PROVED",
+   "head_c": "INCONCLUSIVE",
+   "long_c": "UNSUPPORTED: unsupported by k-induction",
+   "tail_c": "INCONCLUSIVE"
+  }
+ },
+ {
+  "case": "pktfsm_skip",
+  "scene": "L8 SEC 3",
+  "command": "ebmc pktfsm.sv pktfsm_props.sv pktfsm_formal.sv --top pktfsm_formal --reset pktfsm_formal.rst==1 --bound 10 -D BUG_SKIP",
+  "seconds": 0.01,
+  "results": {
+   "same_busy": "REFUTED",
+   "same_sop": "REFUTED",
+   "same_eop": "REFUTED",
+   "head_c": "PROVED",
+   "long_c": "PROVED",
+   "tail_c": "PROVED"
+  },
+  "shortest_counterexample_cycles": {
+   "same_eop": 4
+  }
+ },
+ {
+  "case": "pktfsm_rst",
+  "scene": "L8 SEC 3",
+  "command": "ebmc pktfsm.sv pktfsm_props.sv pktfsm_formal.sv --top pktfsm_formal --reset pktfsm_formal.rst==1 --bound 10 -D BUG_RST",
+  "seconds": 0.01,
+  "results": {
+   "same_busy": "REFUTED",
+   "same_sop": "REFUTED",
+   "same_eop": "REFUTED",
+   "head_c": "PROVED",
+   "long_c": "PROVED",
+   "tail_c": "PROVED"
+  },
+  "shortest_counterexample_cycles": {
+   "same_busy": 1
+  }
+ },
+ {
+  "case": "fev_plain",
+  "scene": "L8 run 1",
+  "command": "yosys -p \"read_verilog sacc.sv; prep -top sacc; rename sacc gold; design -stash gold; read_verilog sacc_gates.v; prep -top sacc_gates; rename sacc_gates gate; design -stash gate; design -copy-from gold -as gold gold; design -copy-from gate -as gate gate; equiv_make gold gate equiv; hierarchy -top equiv; equiv_simple; equiv_status; equiv_induct; equiv_status\"",
+  "seconds": 0.03,
+  "fev": {
+   "matched": [
+    "sum",
+    "rst",
+    "full",
+    "en",
+    "din",
+    "clk",
+    "acc"
+   ],
+   "points": 17,
+   "after_cones": [
+    "17",
+    "0"
+   ],
+   "after_induction": [
+    "17",
+    "0"
+   ],
+   "unproven_after_cones": [],
+   "induction_proved_rest": false
+  }
+ },
+ {
+  "case": "fev_eco",
+  "scene": "L8 run 2",
+  "command": "yosys -p \"read_verilog sacc.sv; prep -top sacc; rename sacc gold; design -stash gold; read_verilog sacc_gates_eco.v; prep -top sacc_gates_eco; rename sacc_gates_eco gate; design -stash gate; design -copy-from gold -as gold gold; design -copy-from gate -as gate gate; equiv_make gold gate equiv; hierarchy -top equiv; equiv_simple; equiv_status; equiv_induct; equiv_status\"",
+  "seconds": 0.04,
+  "fev": {
+   "matched": [
+    "sum",
+    "rst",
+    "full",
+    "en",
+    "din",
+    "clk",
+    "acc"
+   ],
+   "points": 17,
+   "after_cones": [
+    "15",
+    "2"
+   ],
+   "after_induction": [
+    "15",
+    "2"
+   ],
+   "unproven_after_cones": [
+    "acc [1]",
+    "sum [1]"
+   ],
+   "induction_proved_rest": false
+  },
+  "cone_counterexample": {
+   "acc": "01",
+   "din": "03",
+   "rtl_next": "04",
+   "bit": 1,
+   "rtl_bit": 0,
+   "gate_bit": 1
+  }
+ },
+ {
+  "case": "fev_inv",
+  "scene": "L8 run 3",
+  "command": "yosys -p \"read_verilog sacc.sv; prep -top sacc; rename sacc gold; design -stash gold; read_verilog sacc_gates_inv.v; prep -top sacc_gates_inv; rename sacc_gates_inv gate; design -stash gate; design -copy-from gold -as gold gold; design -copy-from gate -as gate gate; equiv_make gold gate equiv; hierarchy -top equiv; equiv_simple; equiv_status; equiv_induct; equiv_status\"",
+  "seconds": 0.03,
+  "fev": {
+   "matched": [
+    "sum",
+    "rst",
+    "full",
+    "en",
+    "din",
+    "clk"
+   ],
+   "points": 9,
+   "after_cones": [
+    "0",
+    "9"
+   ],
+   "after_induction": [
+    "9",
+    "0"
+   ],
+   "unproven_after_cones": [
+    "full",
+    "sum [0]",
+    "sum [1]",
+    "sum [2]",
+    "sum [3]",
+    "sum [4]",
+    "sum [5]",
+    "sum [6]",
+    "sum [7]"
+   ],
+   "induction_proved_rest": true
   }
  }
 ]

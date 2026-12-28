@@ -1,0 +1,14 @@
+long_c is covered; shortest trace, 5 cycles (0 = reset cycle)
+
+cycle         0      1      2      3      4
+rst           1      0      0      0      0
+start         1      1      0      1      0
+more          0      0      0      1      1
+busy_o        1      0      1      1      1
+sop_o         0      0      1      0      0
+eop_o         0      0      0      0      0
+busy_n        1      0      1      1      1
+sop_n         1      0      1      0      0
+eop_n         1      0      0      0      0
+st           10     00     01     10     10
+oh         1010   0001   0010   0100   0100

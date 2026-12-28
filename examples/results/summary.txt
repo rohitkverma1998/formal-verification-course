@@ -348,7 +348,7 @@
    sat_c                        PROVED
    seen_sat: shortest counterexample 10 cycles -> results/sbuf_small.seen_sat.trace.txt
    sat_c: shortest trace 9 cycles -> results/sbuf_small.sat_c.trace.txt
-== sbuf_deep  (L6 hunt 3, 44.6 s)
+== sbuf_deep  (L6 hunt 3, 42.7 s)
    ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 260 -D BUG_WRAP
    in_hold                      ASSUMED
    ready_gap                    ASSUMED
@@ -794,3 +794,92 @@
    wr_SCRATCH_c                 PROVED
    rd_unmapped                  PROVED
    EVT_set_c                    INCONCLUSIVE
+== sacc_seq  (L8 gates vs RTL, 0.0 s)
+   ebmc sacc.sv sacc_gates.v sacc_gates_eco.v sacc_props.sv sacc_formal.sv --top sacc_formal --reset sacc_formal.rst==1 --bound 6
+   same_sum                     PROVED up to bound 6
+   same_full                    PROVED up to bound 6
+== sacc_seq_eco  (L8 bad ECO, 0.0 s)
+   ebmc sacc.sv sacc_gates.v sacc_gates_eco.v sacc_props.sv sacc_formal.sv --top sacc_formal --reset sacc_formal.rst==1 --bound 6 -D ECO
+   same_sum                     REFUTED
+   same_full                    REFUTED
+   same_sum: shortest counterexample 3 cycles -> results/sacc_seq_eco.trace.txt
+== sacc_seq_ind  (L8 key points, 0.0 s)
+   ebmc sacc.sv sacc_gates.v sacc_gates_eco.v sacc_props.sv sacc_formal.sv --top sacc_formal --reset sacc_formal.rst==1 --k-induction --bound 1
+   same_sum                     PROVED
+   same_full                    INCONCLUSIVE
+== sacc_seq_map  (L8 key points, 0.0 s)
+   ebmc sacc.sv sacc_gates.v sacc_gates_eco.v sacc_props.sv sacc_formal.sv --top sacc_formal --reset sacc_formal.rst==1 --k-induction --bound 1 -D MAP
+   same_sum                     PROVED
+   same_full                    PROVED
+== pktfsm_bmc  (L8 SEC 1, 0.0 s)
+   ebmc pktfsm.sv pktfsm_props.sv pktfsm_formal.sv --top pktfsm_formal --reset pktfsm_formal.rst==1 --bound 10
+   same_busy                    PROVED up to bound 10
+   same_sop                     PROVED up to bound 10
+   same_eop                     PROVED up to bound 10
+   head_c                       PROVED
+   long_c                       PROVED
+   tail_c                       PROVED
+   long_c: shortest trace 4 cycles -> results/pktfsm_bmc.trace.txt
+== pktfsm_ind  (L8 SEC 2, 0.0 s)
+   ebmc pktfsm.sv pktfsm_props.sv pktfsm_formal.sv --top pktfsm_formal --reset pktfsm_formal.rst==1 --k-induction --bound 1
+   same_busy                    INCONCLUSIVE
+   same_sop                     INCONCLUSIVE
+   same_eop                     INCONCLUSIVE
+   head_c                       INCONCLUSIVE
+   long_c                       UNSUPPORTED: unsupported by k-induction
+   tail_c                       INCONCLUSIVE
+== pktfsm_ind4  (L8 SEC 2, 0.0 s)
+   ebmc pktfsm.sv pktfsm_props.sv pktfsm_formal.sv --top pktfsm_formal --reset pktfsm_formal.rst==1 --k-induction --bound 4
+   same_busy                    INCONCLUSIVE
+   same_sop                     INCONCLUSIVE
+   same_eop                     INCONCLUSIVE
+   head_c                       PROVED
+   long_c                       UNSUPPORTED: unsupported by k-induction
+   tail_c                       PROVED
+== pktfsm_map  (L8 SEC 2, 0.0 s)
+   ebmc pktfsm.sv pktfsm_props.sv pktfsm_formal.sv --top pktfsm_formal --reset pktfsm_formal.rst==1 --k-induction --bound 1 -D MAP
+   same_busy                    PROVED
+   same_sop                     PROVED
+   same_eop                     PROVED
+   head_c                       INCONCLUSIVE
+   long_c                       UNSUPPORTED: unsupported by k-induction
+   tail_c                       INCONCLUSIVE
+== pktfsm_skip  (L8 SEC 3, 0.0 s)
+   ebmc pktfsm.sv pktfsm_props.sv pktfsm_formal.sv --top pktfsm_formal --reset pktfsm_formal.rst==1 --bound 10 -D BUG_SKIP
+   same_busy                    REFUTED
+   same_sop                     REFUTED
+   same_eop                     REFUTED
+   head_c                       PROVED
+   long_c                       PROVED
+   tail_c                       PROVED
+   same_eop: shortest counterexample 4 cycles -> results/pktfsm_skip.trace.txt
+== pktfsm_rst  (L8 SEC 3, 0.0 s)
+   ebmc pktfsm.sv pktfsm_props.sv pktfsm_formal.sv --top pktfsm_formal --reset pktfsm_formal.rst==1 --bound 10 -D BUG_RST
+   same_busy                    REFUTED
+   same_sop                     REFUTED
+   same_eop                     REFUTED
+   head_c                       PROVED
+   long_c                       PROVED
+   tail_c                       PROVED
+   same_busy: shortest counterexample 1 cycles -> results/pktfsm_rst.trace.txt
+== fev_plain  (L8 run 1, 0.0 s)
+   yosys equivalence: sacc.sv (gold) vs sacc_gates.v (gate)
+   matched by name: sum, rst, full, en, din, clk, acc
+   compare points: 17
+   after cone proofs (equiv_simple): 17 proven, 0 unproven
+   after induction (equiv_induct):   17 proven, 0 unproven
+== fev_eco  (L8 run 2, 0.0 s)
+   yosys equivalence: sacc.sv (gold) vs sacc_gates_eco.v (gate)
+   matched by name: sum, rst, full, en, din, clk, acc
+   compare points: 17
+   after cone proofs (equiv_simple): 15 proven, 2 unproven
+   unproven after cone proofs: acc [1], sum [1]
+   after induction (equiv_induct):   15 proven, 2 unproven
+   counterexample for acc[1]: acc = 01, din = 03, en = 1 -> RTL next acc = 04 (bit 1 = 0), gates give bit 1 = 1
+== fev_inv  (L8 run 3, 0.0 s)
+   yosys equivalence: sacc.sv (gold) vs sacc_gates_inv.v (gate)
+   matched by name: sum, rst, full, en, din, clk
+   compare points: 9
+   after cone proofs (equiv_simple): 0 proven, 9 unproven
+   unproven after cone proofs: full, sum [0], sum [1], sum [2], sum [3], sum [4], sum [5], sum [6], sum [7]
+   after induction (equiv_induct):   9 proven, 0 unproven

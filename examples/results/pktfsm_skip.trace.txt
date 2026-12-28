@@ -1,0 +1,14 @@
+same_eop fails; shortest counterexample, 5 cycles (0 = reset cycle)
+
+cycle         0      1      2      3      4
+rst           1      0      0      0      0
+start         1      1      0      1      1
+more          0      1      0      0      0
+busy_o        1      0      1      1      1
+sop_o         0      0      1      0      0
+eop_o         0      0      0      0      1
+busy_n        1      0      1      1      0
+sop_n         1      0      1      0      0
+eop_n         0      0      0      0      0
+st           10     00     01     10     11
+oh         0010   0001   0010   0100   0001

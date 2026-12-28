@@ -1,0 +1,14 @@
+same_busy fails; shortest counterexample, 2 cycles (0 = reset cycle)
+
+cycle         0      1
+rst           1      0
+start         1      0
+more          0      0
+busy_o        1      0
+sop_o         0      0
+eop_o         0      0
+busy_n        1      1
+sop_n         1      1
+eop_n         1      0
+st           10     00
+oh         1010   0010
