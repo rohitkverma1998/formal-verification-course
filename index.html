@@ -7431,6 +7431,36 @@ window.REALQ = {
     "Same toolbox as any hard proof: reduce the problem (black-box unchanged sub-blocks, add cut points at internal signals you can map between the designs), give the tool internal equivalence hints, split by mode, compare smaller pieces, add legal-input constraints.",
     "If it still does not converge, report a bounded result with a justified depth and back it up with simulation, rather than calling it a proof."
    ]
+  },
+  {
+   "q": "How are formal and functional verification different?",
+   "company": "Apple",
+   "role": "Formal Verification Engineer, screening round",
+   "year": "2026",
+   "source": "Jointaro interview experience",
+   "url": "https://www.jointaro.com/interviews/companies/apple/experiences/formal-verification-engineer-cupertino-california-february-13-2026-no-offer-neutral-06d89a25/",
+   "checked": "28 Dec 2026",
+   "scene": "Darts versus a paint roller",
+   "ans": [
+    "<b>Functional verification</b> (simulation) runs the design on input sequences a testbench chooses, directed or random, and checks the outputs. It only knows about the cases it actually ran, so a bug behind a rare input combination can slip through.",
+    "<b>Formal verification</b> uses no stimulus. You write properties (assertions, plus assumptions about which inputs are legal), and the tool proves mathematically that each assertion holds for <i>every</i> legal input sequence, or gives the shortest waveform (a counterexample) that breaks it.",
+    "Trade-off: simulation scales to whole chips and checks broad functionality; formal is exhaustive but suits blocks of manageable size (control logic, FIFOs, arbiters, protocols). Teams use both."
+   ]
+  },
+  {
+   "q": "Design round: given scenarios, how can formal help verify them?",
+   "company": "Google",
+   "role": "Formal Verification Engineer, design round",
+   "year": "2026",
+   "source": "Jointaro interview experience",
+   "url": "https://www.jointaro.com/interviews/companies/google/experiences/formal-verification-engineer-sunnyvale-california-may-15-2026-no-offer-positive-535bd831/",
+   "checked": "28 Dec 2026",
+   "scene": "In a typical chip team",
+   "ans": [
+    "First say what kind of logic it is. Control logic with many interleavings (arbiters, FIFOs, handshakes, state machines, credit counters) is a great formal target; big arithmetic datapaths need special methods; full-chip behaviour is better left to simulation or emulation.",
+    "Then pick the formal use that fits: <b>design exploration</b> with covers on new RTL, <b>bug hunting</b> on a hard block, <b>full proofs</b> of key properties for signoff, <b>equivalence checking</b> after a change, or a ready-made <b>formal app</b> (connectivity, X-propagation, register checks).",
+    "Finish with a plan: the input assumptions you need, 3–5 key assertions (no overflow, no lost data, mutual exclusion, fairness), covers to show the setup is not over-constrained, and how you keep the block small enough to finish (black boxes, smaller parameters)."
+   ]
   }
  ],
  "2": [
@@ -7789,6 +7819,66 @@ window.REALQ = {
     "<code>cover property</code> checks that a temporal behaviour happens, e.g. <code>cover property (req ##[1:3] gnt);</code>. In simulation it counts matches; in formal it asks the tool for a trace that reaches it.",
     "A covergroup collects functional coverage of values (bins, crosses) sampled at an event. It is simulation-only; formal tools ignore covergroups."
    ]
+  },
+  {
+   "q": "Given RTL code: identify different scenarios and write SV properties of them. Debug the RTL that had a buggy FSM.",
+   "company": "Apple",
+   "role": "Formal Verification Engineer, screening round (CoderPad)",
+   "year": "2026",
+   "source": "Jointaro interview experience",
+   "url": "https://www.jointaro.com/interviews/companies/apple/experiences/formal-verification-engineer-cupertino-california-february-13-2026-no-offer-neutral-06d89a25/",
+   "checked": "28 Dec 2026",
+   "scene": "Planning properties: the arbiter example",
+   "ans": [
+    "Read the RTL and list its <b>scenarios</b> in plain words: what happens on reset, on each input handshake, in each FSM state, and on simultaneous or illegal inputs. Each line becomes one property.",
+    "Write one short property per scenario, for example <code>assert property (@(posedge clk) disable iff (rst) req &amp;&amp; !busy |=&gt; busy);</code>, plus FSM checks: <code>$onehot(state)</code> for a one-hot FSM, a cover for every state, and ‘never stuck’ checks such as <code>state == WAIT |-&gt; ##[1:8] state != WAIT</code>.",
+    "To debug, let the failing property hand you the waveform: find the first cycle where the state goes wrong, read the next-state logic for that state and input (typical bugs: a missing transition, wrong priority in an if/else chain, a missing default), fix it, and rerun until the assertions pass and the covers are still reachable."
+   ]
+  },
+  {
+   "q": "Can you demonstrate how to construct a System Verilog Assertion that validates a signal's shift from 0 to 1 occurs before a different signal changes from 1 to 0?",
+   "company": "Palo Alto Networks, Amazon, Microsoft",
+   "role": "Design Verification Engineer (Verilog coding); the page lists more companies",
+   "year": "last reported 2024",
+   "source": "Prepfully (candidates mark “I was asked this”)",
+   "url": "https://prepfully.com/answers/sva-system-verilog?show=true",
+   "checked": "28 Dec 2026",
+   "scene": "Sampled-value functions",
+   "ans": [
+    "Say it as a rule: whenever <code>b</code> falls, <code>a</code> must already have risen at an earlier clock edge.",
+    "Easiest readable answer, with a small helper flag: <code>always_ff @(posedge clk) if (rst) a_seen &lt;= 0; else if ($rose(a)) a_seen &lt;= 1;</code> and then <code>assert property (@(posedge clk) disable iff (rst) $fell(b) |-&gt; a_seen);</code>. Clear the flag when a new round starts if the rule must hold every time.",
+    "Add <code>cover property (@(posedge clk) $fell(b));</code> so you know the check really fires and is not passing vacuously."
+   ]
+  },
+  {
+   "q": "Can you demonstrate how to craft an SVA in System Verilog that blocks memory access during power-on-reset?",
+   "company": "Palo Alto Networks, Apple, Amazon",
+   "role": "Design Verification Engineer (Verilog coding); the page lists more companies",
+   "year": "last reported 2024",
+   "source": "Prepfully (candidates mark “I was asked this”)",
+   "url": "https://prepfully.com/answers/sva-power-on-reset",
+   "checked": "28 Dec 2026",
+   "scene": "Reset and disable iff",
+   "ans": [
+    "Rule: while power-on reset is active, neither read enable nor write enable may be 1. Do <b>not</b> write <code>disable iff (por)</code> here: it would switch the check off exactly when it matters.",
+    "<code>assert property (@(posedge clk) por |-&gt; !(mem_rd || mem_wr));</code>. If the reset is asynchronous and you want it checked at every change, use an immediate assertion: <code>always_comb if (por) assert (!(mem_rd || mem_wr));</code>",
+    "Add <code>cover property (@(posedge clk) $fell(por) ##[1:$] mem_wr);</code> to show the memory really is used after reset, so the assertion is not passing only because nothing ever happens."
+   ]
+  },
+  {
+   "q": "Can you define an assertion in SystemVerilog and its role in design verification?",
+   "company": "Apple, Meta, Palo Alto Networks",
+   "role": "Design Verification Engineer (technical); the page lists more companies",
+   "year": "last reported 2024",
+   "source": "Prepfully (candidates mark “I was asked this”)",
+   "url": "https://prepfully.com/answers/systemverilog-assertion?show=true",
+   "checked": "28 Dec 2026",
+   "scene": "What is an assertion?",
+   "ans": [
+    "An <b>assertion</b> is a checkable statement of intended behaviour, written in or bound to the design, e.g. ‘two requesters are never granted at once’. If the design ever breaks it, the tool reports the exact time and signals.",
+    "Two kinds: <b>immediate</b> (a check at one moment, inside procedural code) and <b>concurrent</b> (<code>assert property</code>, sampled on a clock, able to describe behaviour over many cycles).",
+    "Role: in simulation, assertions catch a bug where it happens instead of many cycles later at the outputs; in formal, they are what the tool proves for all inputs. Together with <code>assume</code> (legal inputs) and <code>cover</code> (show a scenario can happen) they make up the whole formal setup."
+   ]
   }
  ],
  "4": [
@@ -7917,6 +8007,50 @@ window.REALQ = {
    "ans": [
     "<b>Black box</b>: remove a whole sub-module; its outputs become free inputs that can take any value. <b>Cut point</b> (stopat): cut one internal signal and make it a free input.",
     "Both shrink the problem. They over-approximate: a proof that passes is still valid, but a failure may be spurious (the free signal did something the real logic never would), so you may need assumptions on those signals."
+   ]
+  },
+  {
+   "q": "They give you a design and ask you to formally verify it. You should be comfortable whipping up auxiliary logic to support your SVAs.",
+   "company": "Google",
+   "role": "Formal Verification Engineer, FV round (SVA fundamentals)",
+   "year": "2026",
+   "source": "Jointaro interview experience",
+   "url": "https://www.jointaro.com/interviews/companies/google/experiences/formal-verification-engineer-sunnyvale-california-may-15-2026-no-offer-positive-535bd831/",
+   "checked": "28 Dec 2026",
+   "scene": "Step 4: assertions",
+   "ans": [
+    "Follow the bring-up order: read the spec and the interfaces, write <b>covers</b> first (can the design do real work?), then the minimum <b>assumptions</b> on inputs, then the <b>assertions</b>, and set up clock and reset.",
+    "<b>Auxiliary logic</b> is a little extra RTL used only by the properties when a rule needs memory. Examples: a counter of outstanding requests (<code>cnt &lt;= cnt + req - ack</code>) to assert ‘no ack without a pending request’ and ‘never more than N outstanding’; or one tracked data value to check that a FIFO returns data unchanged and in order.",
+    "Then run, read the covers, and sort each counterexample into a real bug or a missing assumption. Keep the helper logic tiny so its own correctness is obvious."
+   ]
+  },
+  {
+   "q": "Design some formal test bench for hardware modules such as FIFOs, arbiters, and caches, and write down the exact SVA assertions. How to formally verify a cache?",
+   "company": "Qualcomm",
+   "role": "Formal Verification Engineer, technical rounds",
+   "year": "2025",
+   "source": "Jointaro interview experience",
+   "url": "https://www.jointaro.com/interviews/companies/qualcomm/experiences/formal-verification-engineer-san-diego-ca-may-2-2025-declined-offer-positive-11ca2cdd/",
+   "checked": "28 Dec 2026",
+   "scene": "What goes in, what comes out",
+   "ans": [
+    "A formal testbench has no stimulus: it is the design plus <b>assumptions</b> on its inputs, <b>assertions</b> to prove, <b>covers</b>, and the clock/reset setup.",
+    "<b>FIFO</b>: assume no push when full and no pop when empty (or assert the design ignores them); assert the count stays in range, full/empty agree with the count, and data leaves in order (track one data item). <b>Arbiter</b>: <code>$onehot0(gnt)</code>, a grant only goes to a requester (<code>(gnt &amp; ~req) == 0</code>), and fairness (a held request is granted within N cycles).",
+    "<b>Cache</b>: shrink it first (few sets and ways, narrow data). Then assert that a read hit returns the latest data written to that address (track one chosen address and its value), that a set never holds the same tag twice, and that every miss eventually requests a refill. Black-box parts the property does not need, such as the data RAM."
+   ]
+  },
+  {
+   "q": "Verify a FIFO using formal verification techniques and methods to resolve complexity.",
+   "company": "Amazon",
+   "role": "Formal Verification Engineer, technical interview",
+   "year": "2025",
+   "source": "Jointaro interview experience",
+   "url": "https://www.jointaro.com/interviews/companies/amazon/experiences/formal-verification-engineer-tel-aviv-yafo-september-13-2025-no-offer-positive-c69339a2/",
+   "checked": "28 Dec 2026",
+   "scene": "FPV vs simulation: debug, trace length, size",
+   "ans": [
+    "Setup: assume legal push/pop (or assert overflow and underflow are blocked), assert count/full/empty agree, check in-order data integrity by tracking one data item, and cover full, empty and pointer wrap-around.",
+    "Complexity: a deep, wide FIFO has a huge state space. Ways to cut it: <b>shrink parameters</b> (depth 4, width 2: same logic), <b>track one symbolic value</b> instead of all data bits, <b>black-box or cut</b> unrelated logic, add <b>helper assertions</b> (invariants such as count = write pointer − read pointer) so induction can finish, and if a full proof still does not converge, justify a <b>bounded proof</b> depth that covers the longest interesting behaviour."
    ]
   }
  ],
