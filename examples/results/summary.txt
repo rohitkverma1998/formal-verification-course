@@ -20,7 +20,7 @@
    WAY[2].way_valid_c           PROVED
    WAY[3].way_valid_c           PROVED
    cache_hit_when_present: shortest counterexample 2 cycles -> results/tcache_bug.trace.txt
-== fifo8_bmc  (L2 S13, 0.2 s)
+== fifo8_bmc  (L2 S13, 0.3 s)
    ebmc fifo8.sv fifo8_props.sv fifo8_formal.sv --top fifo8_formal --reset fifo8_formal.rst==1 --bound 20
    fifo_no_push_when_full       ASSUMED
    full_ptrs_meet               PROVED up to bound 20
@@ -286,7 +286,7 @@
    credits_max                  PROVED up to bound 12
    no_overspend                 PROVED up to bound 12
    conserve                     PROVED up to bound 12
-== credit_big40  (L5 shrink, 1.0 s)
+== credit_big40  (L5 shrink, 1.2 s)
    ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 40 -D BIG
    ret_only_if_owed             ASSUMED
    empty_c                      PROVED
@@ -298,3 +298,284 @@
    no_overspend                 PROVED up to bound 40
    conserve                     PROVED up to bound 40
    empty_c: shortest trace 33 cycles -> results/credit_big40.trace.txt
+== sbuf_hunt1  (L6 hunt 1, 0.0 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 12 -D BUG_DATA -D BUG_WRAP
+   in_hold                      ASSUMED
+   ready_gap                    ASSUMED
+   out_hold                     REFUTED
+   level_ok                     PROVED up to bound 12
+   data_ok                      REFUTED
+   latency                      PROVED up to bound 12
+   seen_step                    PROVED up to bound 12
+   seen_sat                     PROVED up to bound 12
+   full_c                       PROVED
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       PROVED
+   sat_c                        REFUTED up to bound 12
+   data_ok: shortest counterexample 3 cycles -> results/sbuf_hunt1.data_ok.trace.txt
+   out_hold: shortest counterexample 4 cycles -> results/sbuf_hunt1.out_hold.trace.txt
+== sbuf_hunt2  (L6 hunt 2, 0.2 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 20 -D BUG_WRAP
+   in_hold                      ASSUMED
+   ready_gap                    ASSUMED
+   out_hold                     PROVED up to bound 20
+   level_ok                     PROVED up to bound 20
+   data_ok                      PROVED up to bound 20
+   latency                      PROVED up to bound 20
+   seen_step                    PROVED up to bound 20
+   seen_sat                     PROVED up to bound 20
+   full_c                       PROVED
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       PROVED
+   sat_c                        REFUTED up to bound 20
+   slow_c: shortest trace 7 cycles -> results/sbuf_hunt2.trace.txt
+== sbuf_small  (L6 hunt 3, 0.2 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 20 -D BUG_WRAP -D SMALL
+   in_hold                      ASSUMED
+   ready_gap                    ASSUMED
+   out_hold                     PROVED up to bound 20
+   level_ok                     PROVED up to bound 20
+   data_ok                      PROVED up to bound 20
+   latency                      PROVED up to bound 20
+   seen_step                    PROVED up to bound 20
+   seen_sat                     REFUTED
+   full_c                       PROVED
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       PROVED
+   sat_c                        PROVED
+   seen_sat: shortest counterexample 10 cycles -> results/sbuf_small.seen_sat.trace.txt
+   sat_c: shortest trace 9 cycles -> results/sbuf_small.sat_c.trace.txt
+== sbuf_deep  (L6 hunt 3, 47.6 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 260 -D BUG_WRAP
+   in_hold                      ASSUMED
+   ready_gap                    ASSUMED
+   out_hold                     PROVED up to bound 260
+   level_ok                     PROVED up to bound 260
+   data_ok                      PROVED up to bound 260
+   latency                      PROVED up to bound 260
+   seen_step                    PROVED up to bound 260
+   seen_sat                     REFUTED
+   full_c                       PROVED
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       PROVED
+   sat_c                        PROVED
+== sbuf_wrap_ind  (L6 hunt 3, 0.1 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6 -D BUG_WRAP
+   in_hold                      ASSUMED
+   ready_gap                    ASSUMED
+   out_hold                     INCONCLUSIVE
+   level_ok                     PROVED
+   data_ok                      INCONCLUSIVE
+   latency                      INCONCLUSIVE
+   seen_step                    PROVED
+   seen_sat                     INCONCLUSIVE
+   full_c                       PROVED
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       INCONCLUSIVE
+   sat_c                        INCONCLUSIVE
+== sbuf_ind_plain  (L6 signoff 1, 0.1 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6
+   in_hold                      ASSUMED
+   ready_gap                    ASSUMED
+   out_hold                     INCONCLUSIVE
+   level_ok                     PROVED
+   data_ok                      INCONCLUSIVE
+   latency                      INCONCLUSIVE
+   seen_step                    PROVED
+   seen_sat                     PROVED
+   full_c                       PROVED
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       INCONCLUSIVE
+   sat_c                        INCONCLUSIVE
+== sbuf_ind_k10  (L6 signoff 1, 0.1 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 10
+   in_hold                      ASSUMED
+   ready_gap                    ASSUMED
+   out_hold                     INCONCLUSIVE
+   level_ok                     PROVED
+   data_ok                      INCONCLUSIVE
+   latency                      INCONCLUSIVE
+   seen_step                    PROVED
+   seen_sat                     PROVED
+   full_c                       PROVED
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       PROVED
+   sat_c                        INCONCLUSIVE
+== sbuf_ind_k20  (L6 signoff 1, 0.4 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 20
+   in_hold                      ASSUMED
+   ready_gap                    ASSUMED
+   out_hold                     INCONCLUSIVE
+   level_ok                     PROVED
+   data_ok                      INCONCLUSIVE
+   latency                      INCONCLUSIVE
+   seen_step                    PROVED
+   seen_sat                     PROVED
+   full_c                       PROVED
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       PROVED
+   sat_c                        INCONCLUSIVE
+== sbuf_ind_k2  (L6 signoff 2, 0.1 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 2 -D STRONG
+   in_hold                      ASSUMED
+   ready_gap                    ASSUMED
+   out_hold                     INCONCLUSIVE
+   level_ok                     PROVED
+   data_ok                      INCONCLUSIVE
+   latency                      INCONCLUSIVE
+   seen_step                    PROVED
+   seen_sat                     PROVED
+   full_c                       INCONCLUSIVE
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       INCONCLUSIVE
+   sat_c                        INCONCLUSIVE
+   sbuf_formal.out_hold_s       PROVED
+   sbuf_formal.data_s           PROVED
+   sbuf_formal.latency_s        INCONCLUSIVE
+== sbuf_ind_k3  (L6 signoff 2, 0.1 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 3 -D STRONG
+   in_hold                      ASSUMED
+   ready_gap                    ASSUMED
+   out_hold                     INCONCLUSIVE
+   level_ok                     PROVED
+   data_ok                      INCONCLUSIVE
+   latency                      INCONCLUSIVE
+   seen_step                    PROVED
+   seen_sat                     PROVED
+   full_c                       PROVED
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       INCONCLUSIVE
+   sat_c                        INCONCLUSIVE
+   sbuf_formal.out_hold_s       PROVED
+   sbuf_formal.data_s           PROVED
+   sbuf_formal.latency_s        INCONCLUSIVE
+== sbuf_ind_k4  (L6 signoff 2, 0.1 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 4 -D STRONG
+   in_hold                      ASSUMED
+   ready_gap                    ASSUMED
+   out_hold                     INCONCLUSIVE
+   level_ok                     PROVED
+   data_ok                      INCONCLUSIVE
+   latency                      INCONCLUSIVE
+   seen_step                    PROVED
+   seen_sat                     PROVED
+   full_c                       PROVED
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       INCONCLUSIVE
+   sat_c                        INCONCLUSIVE
+   sbuf_formal.out_hold_s       PROVED
+   sbuf_formal.data_s           PROVED
+   sbuf_formal.latency_s        INCONCLUSIVE
+== sbuf_ind_k5  (L6 signoff 2, 0.1 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 5 -D STRONG
+   in_hold                      ASSUMED
+   ready_gap                    ASSUMED
+   out_hold                     INCONCLUSIVE
+   level_ok                     PROVED
+   data_ok                      INCONCLUSIVE
+   latency                      INCONCLUSIVE
+   seen_step                    PROVED
+   seen_sat                     PROVED
+   full_c                       PROVED
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       INCONCLUSIVE
+   sat_c                        INCONCLUSIVE
+   sbuf_formal.out_hold_s       PROVED
+   sbuf_formal.data_s           PROVED
+   sbuf_formal.latency_s        INCONCLUSIVE
+== sbuf_signoff  (L6 signoff 2, 0.1 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6 -D STRONG
+   in_hold                      ASSUMED
+   ready_gap                    ASSUMED
+   out_hold                     INCONCLUSIVE
+   level_ok                     PROVED
+   data_ok                      INCONCLUSIVE
+   latency                      INCONCLUSIVE
+   seen_step                    PROVED
+   seen_sat                     PROVED
+   full_c                       PROVED
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       INCONCLUSIVE
+   sat_c                        INCONCLUSIVE
+   sbuf_formal.out_hold_s       PROVED
+   sbuf_formal.data_s           PROVED
+   sbuf_formal.latency_s        PROVED
+== sbuf_mutant  (L6 signoff 3, 0.1 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6 -D STRONG -D BUG_DATA
+   in_hold                      ASSUMED
+   ready_gap                    ASSUMED
+   out_hold                     REFUTED
+   level_ok                     PROVED
+   data_ok                      REFUTED
+   latency                      INCONCLUSIVE
+   seen_step                    PROVED
+   seen_sat                     PROVED
+   full_c                       PROVED
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       INCONCLUSIVE
+   sat_c                        INCONCLUSIVE
+   sbuf_formal.out_hold_s       REFUTED
+   sbuf_formal.data_s           REFUTED
+   sbuf_formal.latency_s        REFUTED
+== sbuf_no_gap  (L6 signoff 3, 0.1 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6 -D STRONG -D NO_GAP
+   in_hold                      ASSUMED
+   out_hold                     INCONCLUSIVE
+   level_ok                     PROVED
+   data_ok                      INCONCLUSIVE
+   latency                      INCONCLUSIVE
+   seen_step                    PROVED
+   seen_sat                     PROVED
+   full_c                       PROVED
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       PROVED
+   sat_c                        INCONCLUSIVE
+   sbuf_formal.out_hold_s       PROVED
+   sbuf_formal.data_s           PROVED
+   sbuf_formal.latency_s        REFUTED
+== sbuf_no_gap_bmc  (L6 signoff 3, 0.1 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 12 -D NO_GAP
+   in_hold                      ASSUMED
+   out_hold                     PROVED up to bound 12
+   level_ok                     PROVED up to bound 12
+   data_ok                      PROVED up to bound 12
+   latency                      REFUTED
+   seen_step                    PROVED up to bound 12
+   seen_sat                     PROVED up to bound 12
+   full_c                       PROVED
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       PROVED
+   sat_c                        REFUTED up to bound 12
+   latency: shortest counterexample 7 cycles -> results/sbuf_no_gap_bmc.trace.txt
+== sbuf_cover_small  (L6 signoff 4, 0.2 s)
+   ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 20 -D SMALL
+   in_hold                      ASSUMED
+   ready_gap                    ASSUMED
+   out_hold                     PROVED up to bound 20
+   level_ok                     PROVED up to bound 20
+   data_ok                      PROVED up to bound 20
+   latency                      PROVED up to bound 20
+   seen_step                    PROVED up to bound 20
+   seen_sat                     PROVED up to bound 20
+   full_c                       PROVED
+   both_c                       PROVED
+   tracked_c                    PROVED
+   slow_c                       PROVED
+   sat_c                        PROVED
+   sat_c: shortest trace 9 cycles -> results/sbuf_cover_small.trace.txt

@@ -3,7 +3,7 @@
   "case": "tcache_prove",
   "scene": "L1 S15",
   "command": "ebmc tcache.sv tcache_props.sv tcache_formal.sv --top tcache_formal --reset tcache_formal.rst==1 --k-induction --bound 1",
-  "seconds": 0.02,
+  "seconds": 0.01,
   "results": {
    "cache_hit_when_present": "PROVED",
    "WAY[0].way_valid_c": "INCONCLUSIVE",
@@ -45,7 +45,7 @@
   "case": "fifo8_bmc",
   "scene": "L2 S13",
   "command": "ebmc fifo8.sv fifo8_props.sv fifo8_formal.sv --top fifo8_formal --reset fifo8_formal.rst==1 --bound 20",
-  "seconds": 0.24,
+  "seconds": 0.25,
   "results": {
    "fifo_no_push_when_full": "ASSUMED",
    "full_ptrs_meet": "PROVED up to bound 20",
@@ -228,7 +228,7 @@
   "case": "dly_generate",
   "scene": "L3 S16",
   "command": "ebmc dly.sv dly_props.sv dly_formal.sv --top dly_formal --reset dly_formal.rst==1 --bound 10",
-  "seconds": 0.0,
+  "seconds": 0.01,
   "results": {
    "am_delay_stable": "ASSUMED",
    "DEL[0].good_delay": "PROVED up to bound 10",
@@ -241,7 +241,7 @@
   "case": "dly_bug",
   "scene": "L3 S16",
   "command": "ebmc dly.sv dly_props.sv dly_formal.sv --top dly_formal --reset dly_formal.rst==1 --bound 10 -D BUG",
-  "seconds": 0.0,
+  "seconds": 0.01,
   "results": {
    "am_delay_stable": "ASSUMED",
    "DEL[0].good_delay": "PROVED up to bound 10",
@@ -257,7 +257,7 @@
   "case": "unlock_run1",
   "scene": "L4 run 1",
   "command": "ebmc unlock.sv unlock_props.sv unlock_formal.sv --top unlock_formal --reset unlock_formal.rst==1 --bound 10 -D TYPO -D LOOSE -D NO_TM_ASSUME",
-  "seconds": 0.01,
+  "seconds": 0.02,
   "results": {
    "cmd_legal": "ASSUMED",
    "locked_c": "PROVED",
@@ -485,7 +485,7 @@
   "case": "credit_big40",
   "scene": "L5 shrink",
   "command": "ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 40 -D BIG",
-  "seconds": 1.04,
+  "seconds": 1.2,
   "results": {
    "ret_only_if_owed": "ASSUMED",
    "empty_c": "PROVED",
@@ -499,6 +499,401 @@
   },
   "shortest_cover_trace_cycles": {
    "empty_c": 33
+  }
+ },
+ {
+  "case": "sbuf_hunt1",
+  "scene": "L6 hunt 1",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 12 -D BUG_DATA -D BUG_WRAP",
+  "seconds": 0.04,
+  "results": {
+   "in_hold": "ASSUMED",
+   "ready_gap": "ASSUMED",
+   "out_hold": "REFUTED",
+   "level_ok": "PROVED up to bound 12",
+   "data_ok": "REFUTED",
+   "latency": "PROVED up to bound 12",
+   "seen_step": "PROVED up to bound 12",
+   "seen_sat": "PROVED up to bound 12",
+   "full_c": "PROVED",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "PROVED",
+   "sat_c": "REFUTED up to bound 12"
+  },
+  "shortest_counterexample_cycles": {
+   "data_ok": 3,
+   "out_hold": 4
+  }
+ },
+ {
+  "case": "sbuf_hunt2",
+  "scene": "L6 hunt 2",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 20 -D BUG_WRAP",
+  "seconds": 0.2,
+  "results": {
+   "in_hold": "ASSUMED",
+   "ready_gap": "ASSUMED",
+   "out_hold": "PROVED up to bound 20",
+   "level_ok": "PROVED up to bound 20",
+   "data_ok": "PROVED up to bound 20",
+   "latency": "PROVED up to bound 20",
+   "seen_step": "PROVED up to bound 20",
+   "seen_sat": "PROVED up to bound 20",
+   "full_c": "PROVED",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "PROVED",
+   "sat_c": "REFUTED up to bound 20"
+  },
+  "shortest_cover_trace_cycles": {
+   "slow_c": 7
+  }
+ },
+ {
+  "case": "sbuf_small",
+  "scene": "L6 hunt 3",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 20 -D BUG_WRAP -D SMALL",
+  "seconds": 0.21,
+  "results": {
+   "in_hold": "ASSUMED",
+   "ready_gap": "ASSUMED",
+   "out_hold": "PROVED up to bound 20",
+   "level_ok": "PROVED up to bound 20",
+   "data_ok": "PROVED up to bound 20",
+   "latency": "PROVED up to bound 20",
+   "seen_step": "PROVED up to bound 20",
+   "seen_sat": "REFUTED",
+   "full_c": "PROVED",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "PROVED",
+   "sat_c": "PROVED"
+  },
+  "shortest_counterexample_cycles": {
+   "seen_sat": 10
+  },
+  "shortest_cover_trace_cycles": {
+   "sat_c": 9
+  }
+ },
+ {
+  "case": "sbuf_deep",
+  "scene": "L6 hunt 3",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 260 -D BUG_WRAP",
+  "seconds": 47.57,
+  "results": {
+   "in_hold": "ASSUMED",
+   "ready_gap": "ASSUMED",
+   "out_hold": "PROVED up to bound 260",
+   "level_ok": "PROVED up to bound 260",
+   "data_ok": "PROVED up to bound 260",
+   "latency": "PROVED up to bound 260",
+   "seen_step": "PROVED up to bound 260",
+   "seen_sat": "REFUTED",
+   "full_c": "PROVED",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "PROVED",
+   "sat_c": "PROVED"
+  }
+ },
+ {
+  "case": "sbuf_wrap_ind",
+  "scene": "L6 hunt 3",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6 -D BUG_WRAP",
+  "seconds": 0.08,
+  "results": {
+   "in_hold": "ASSUMED",
+   "ready_gap": "ASSUMED",
+   "out_hold": "INCONCLUSIVE",
+   "level_ok": "PROVED",
+   "data_ok": "INCONCLUSIVE",
+   "latency": "INCONCLUSIVE",
+   "seen_step": "PROVED",
+   "seen_sat": "INCONCLUSIVE",
+   "full_c": "PROVED",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "INCONCLUSIVE",
+   "sat_c": "INCONCLUSIVE"
+  }
+ },
+ {
+  "case": "sbuf_ind_plain",
+  "scene": "L6 signoff 1",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6",
+  "seconds": 0.08,
+  "results": {
+   "in_hold": "ASSUMED",
+   "ready_gap": "ASSUMED",
+   "out_hold": "INCONCLUSIVE",
+   "level_ok": "PROVED",
+   "data_ok": "INCONCLUSIVE",
+   "latency": "INCONCLUSIVE",
+   "seen_step": "PROVED",
+   "seen_sat": "PROVED",
+   "full_c": "PROVED",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "INCONCLUSIVE",
+   "sat_c": "INCONCLUSIVE"
+  }
+ },
+ {
+  "case": "sbuf_ind_k10",
+  "scene": "L6 signoff 1",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 10",
+  "seconds": 0.15,
+  "results": {
+   "in_hold": "ASSUMED",
+   "ready_gap": "ASSUMED",
+   "out_hold": "INCONCLUSIVE",
+   "level_ok": "PROVED",
+   "data_ok": "INCONCLUSIVE",
+   "latency": "INCONCLUSIVE",
+   "seen_step": "PROVED",
+   "seen_sat": "PROVED",
+   "full_c": "PROVED",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "PROVED",
+   "sat_c": "INCONCLUSIVE"
+  }
+ },
+ {
+  "case": "sbuf_ind_k20",
+  "scene": "L6 signoff 1",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 20",
+  "seconds": 0.39,
+  "results": {
+   "in_hold": "ASSUMED",
+   "ready_gap": "ASSUMED",
+   "out_hold": "INCONCLUSIVE",
+   "level_ok": "PROVED",
+   "data_ok": "INCONCLUSIVE",
+   "latency": "INCONCLUSIVE",
+   "seen_step": "PROVED",
+   "seen_sat": "PROVED",
+   "full_c": "PROVED",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "PROVED",
+   "sat_c": "INCONCLUSIVE"
+  }
+ },
+ {
+  "case": "sbuf_ind_k2",
+  "scene": "L6 signoff 2",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 2 -D STRONG",
+  "seconds": 0.05,
+  "results": {
+   "in_hold": "ASSUMED",
+   "ready_gap": "ASSUMED",
+   "out_hold": "INCONCLUSIVE",
+   "level_ok": "PROVED",
+   "data_ok": "INCONCLUSIVE",
+   "latency": "INCONCLUSIVE",
+   "seen_step": "PROVED",
+   "seen_sat": "PROVED",
+   "full_c": "INCONCLUSIVE",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "INCONCLUSIVE",
+   "sat_c": "INCONCLUSIVE",
+   "sbuf_formal.out_hold_s": "PROVED",
+   "sbuf_formal.data_s": "PROVED",
+   "sbuf_formal.latency_s": "INCONCLUSIVE"
+  }
+ },
+ {
+  "case": "sbuf_ind_k3",
+  "scene": "L6 signoff 2",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 3 -D STRONG",
+  "seconds": 0.06,
+  "results": {
+   "in_hold": "ASSUMED",
+   "ready_gap": "ASSUMED",
+   "out_hold": "INCONCLUSIVE",
+   "level_ok": "PROVED",
+   "data_ok": "INCONCLUSIVE",
+   "latency": "INCONCLUSIVE",
+   "seen_step": "PROVED",
+   "seen_sat": "PROVED",
+   "full_c": "PROVED",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "INCONCLUSIVE",
+   "sat_c": "INCONCLUSIVE",
+   "sbuf_formal.out_hold_s": "PROVED",
+   "sbuf_formal.data_s": "PROVED",
+   "sbuf_formal.latency_s": "INCONCLUSIVE"
+  }
+ },
+ {
+  "case": "sbuf_ind_k4",
+  "scene": "L6 signoff 2",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 4 -D STRONG",
+  "seconds": 0.08,
+  "results": {
+   "in_hold": "ASSUMED",
+   "ready_gap": "ASSUMED",
+   "out_hold": "INCONCLUSIVE",
+   "level_ok": "PROVED",
+   "data_ok": "INCONCLUSIVE",
+   "latency": "INCONCLUSIVE",
+   "seen_step": "PROVED",
+   "seen_sat": "PROVED",
+   "full_c": "PROVED",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "INCONCLUSIVE",
+   "sat_c": "INCONCLUSIVE",
+   "sbuf_formal.out_hold_s": "PROVED",
+   "sbuf_formal.data_s": "PROVED",
+   "sbuf_formal.latency_s": "INCONCLUSIVE"
+  }
+ },
+ {
+  "case": "sbuf_ind_k5",
+  "scene": "L6 signoff 2",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 5 -D STRONG",
+  "seconds": 0.1,
+  "results": {
+   "in_hold": "ASSUMED",
+   "ready_gap": "ASSUMED",
+   "out_hold": "INCONCLUSIVE",
+   "level_ok": "PROVED",
+   "data_ok": "INCONCLUSIVE",
+   "latency": "INCONCLUSIVE",
+   "seen_step": "PROVED",
+   "seen_sat": "PROVED",
+   "full_c": "PROVED",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "INCONCLUSIVE",
+   "sat_c": "INCONCLUSIVE",
+   "sbuf_formal.out_hold_s": "PROVED",
+   "sbuf_formal.data_s": "PROVED",
+   "sbuf_formal.latency_s": "INCONCLUSIVE"
+  }
+ },
+ {
+  "case": "sbuf_signoff",
+  "scene": "L6 signoff 2",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6 -D STRONG",
+  "seconds": 0.12,
+  "results": {
+   "in_hold": "ASSUMED",
+   "ready_gap": "ASSUMED",
+   "out_hold": "INCONCLUSIVE",
+   "level_ok": "PROVED",
+   "data_ok": "INCONCLUSIVE",
+   "latency": "INCONCLUSIVE",
+   "seen_step": "PROVED",
+   "seen_sat": "PROVED",
+   "full_c": "PROVED",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "INCONCLUSIVE",
+   "sat_c": "INCONCLUSIVE",
+   "sbuf_formal.out_hold_s": "PROVED",
+   "sbuf_formal.data_s": "PROVED",
+   "sbuf_formal.latency_s": "PROVED"
+  }
+ },
+ {
+  "case": "sbuf_mutant",
+  "scene": "L6 signoff 3",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6 -D STRONG -D BUG_DATA",
+  "seconds": 0.07,
+  "results": {
+   "in_hold": "ASSUMED",
+   "ready_gap": "ASSUMED",
+   "out_hold": "REFUTED",
+   "level_ok": "PROVED",
+   "data_ok": "REFUTED",
+   "latency": "INCONCLUSIVE",
+   "seen_step": "PROVED",
+   "seen_sat": "PROVED",
+   "full_c": "PROVED",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "INCONCLUSIVE",
+   "sat_c": "INCONCLUSIVE",
+   "sbuf_formal.out_hold_s": "REFUTED",
+   "sbuf_formal.data_s": "REFUTED",
+   "sbuf_formal.latency_s": "REFUTED"
+  }
+ },
+ {
+  "case": "sbuf_no_gap",
+  "scene": "L6 signoff 3",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6 -D STRONG -D NO_GAP",
+  "seconds": 0.11,
+  "results": {
+   "in_hold": "ASSUMED",
+   "out_hold": "INCONCLUSIVE",
+   "level_ok": "PROVED",
+   "data_ok": "INCONCLUSIVE",
+   "latency": "INCONCLUSIVE",
+   "seen_step": "PROVED",
+   "seen_sat": "PROVED",
+   "full_c": "PROVED",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "PROVED",
+   "sat_c": "INCONCLUSIVE",
+   "sbuf_formal.out_hold_s": "PROVED",
+   "sbuf_formal.data_s": "PROVED",
+   "sbuf_formal.latency_s": "REFUTED"
+  }
+ },
+ {
+  "case": "sbuf_no_gap_bmc",
+  "scene": "L6 signoff 3",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 12 -D NO_GAP",
+  "seconds": 0.1,
+  "results": {
+   "in_hold": "ASSUMED",
+   "out_hold": "PROVED up to bound 12",
+   "level_ok": "PROVED up to bound 12",
+   "data_ok": "PROVED up to bound 12",
+   "latency": "REFUTED",
+   "seen_step": "PROVED up to bound 12",
+   "seen_sat": "PROVED up to bound 12",
+   "full_c": "PROVED",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "PROVED",
+   "sat_c": "REFUTED up to bound 12"
+  },
+  "shortest_counterexample_cycles": {
+   "latency": 7
+  }
+ },
+ {
+  "case": "sbuf_cover_small",
+  "scene": "L6 signoff 4",
+  "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 20 -D SMALL",
+  "seconds": 0.19,
+  "results": {
+   "in_hold": "ASSUMED",
+   "ready_gap": "ASSUMED",
+   "out_hold": "PROVED up to bound 20",
+   "level_ok": "PROVED up to bound 20",
+   "data_ok": "PROVED up to bound 20",
+   "latency": "PROVED up to bound 20",
+   "seen_step": "PROVED up to bound 20",
+   "seen_sat": "PROVED up to bound 20",
+   "full_c": "PROVED",
+   "both_c": "PROVED",
+   "tracked_c": "PROVED",
+   "slow_c": "PROVED",
+   "sat_c": "PROVED"
+  },
+  "shortest_cover_trace_cycles": {
+   "sat_c": 9
   }
  }
 ]

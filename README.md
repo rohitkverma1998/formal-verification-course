@@ -5,7 +5,7 @@
 **Watch on YouTube:** [Formal Verification playlist](https://www.youtube.com/playlist?list=PLVWpIDxqivZ8) on the
 [VLSI From Zero](https://www.youtube.com/@VLSIFromZero) channel, with exact English captions.
 
-Five lessons, each about 50 minutes, played in the browser with a voice you can choose (Microsoft Edge has a good
+Six lessons, each about 50 minutes, played in the browser with a voice you can choose (Microsoft Edge has a good
 English (India) voice, "Neerja"). Every term is defined and every idea is shown step by step on an example.
 
 1. **Why formal?** What formal verification is, where it fits next to simulation, its limits, and how teams make it scale.
@@ -20,12 +20,15 @@ English (India) voice, "Neerja"). Every term is defined and every idea is shown 
 5. **Formal for design exploration.** How designers use formal on brand-new RTL before any testbench exists: covers as
    questions, the exploration loop, bug or illegal input, the over-constraint trap, shrinking a design, and handing the
    properties on. ([video](https://youtu.be/SWKhuGwfa1Y))
+6. **Formal to verify a design.** How verification engineers use formal on a finished block: the FPV plan, end-to-end
+   checks that follow one byte, bug hunting (bounded runs and their blind spots, reaching a deep bug), then signoff
+   (full proofs with induction and helper facts, a planted-bug check, an assumption audit, exit criteria).
 
 Each lesson also has an interview-style drill, and a **Real interview questions** list: questions people report being
 asked, copied from public pages with a link to each source (and the company, when the page names it), with short
 answers written for this course.
 
-The explanations, the examples and the small made-up demo designs (a toy cache, a FIFO, an arbiter, a delay line, a debug-port unlock block and a credit-based sender) are written
+The explanations, the examples and the small made-up demo designs (a toy cache, a FIFO, an arbiter, a delay line, a debug-port unlock block, a credit-based sender and a 2-entry valid/ready buffer) are written
 for this course.
 
 The whole course is one file, `index.html`, with no build step and no tracking.
@@ -43,12 +46,16 @@ and "Blank", and press Print.
 | 2 · Inside a formal tool (69 short answer + 38 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-2-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-2-practice.pdf) |
 | 3 · SystemVerilog Assertions (78 short answer + 44 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-3-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-3-practice.pdf) |
 | 4 · Formal property verification (69 short answer + 37 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-4-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-4-practice.pdf) |
+| 5 · Formal for design exploration (59 short answer + 32 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-5-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-5-practice.pdf) |
+| 6 · Formal to verify a design (32 short answer + 21 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-6-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-6-practice.pdf) |
 
 Real interview questions with our answers (also in each lesson's **★ Real interview questions** tab, with a Print button):
 [Lesson 1](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-1-real-questions.pdf) ·
 [Lesson 2](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-2-real-questions.pdf) ·
 [Lesson 3](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-3-real-questions.pdf) ·
-[Lesson 4](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-4-real-questions.pdf)
+[Lesson 4](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-4-real-questions.pdf) ·
+[Lesson 5](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-5-real-questions.pdf) ·
+[Lesson 6](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-6-real-questions.pdf)
 
 ## Real tool results, inside the lessons
 
@@ -75,6 +82,11 @@ The demo designs are real SystemVerilog, checked with **EBMC**, a free, open-sou
 | 5 · The over-constraint trap | a too-strong assumption makes every assertion pass, but a cover goes unreachable |
 | 5 · Run 3 | after the fix: performance answers from cover traces, a design choice found (no bypass), full proofs by k-induction |
 | 5 · Shrink to explore | the 32-credit design: a cover "not reached up to bound 12" is just too short a run (reached at cycle 33) |
+| 6 · Hunt run 1 | the "follow one byte" data check fails at cycle 3 (a wrong slot written); the byte-count check cannot see it |
+| 6 · Hunt run 2 | every check "PROVED up to bound 20", but the cover for the 255 counter is not reached: a blind spot |
+| 6 · Reaching a deep bug | a 3-bit counter finds the wrap bug at cycle 10 in 0.2 s; the full-size run needs bound 260 (40 s); induction says INCONCLUSIVE |
+| 6 · Signoff runs | k-induction INCONCLUSIVE on three checks; with a helper fact tying the pointers to the count, all PROVED (k = 6) |
+| 6 · Can we trust the proofs? | a planted bug makes the signoff proofs fail; without the downstream assumption only the latency check fails |
 
 ### Run it yourself
 
@@ -86,4 +98,4 @@ python3 run_examples.py          # needs ebmc on PATH, or EBMC=/path/to/ebmc
 It runs every check (each takes well under a second) and writes `results/summary.txt` plus, for every failure, the
 shortest counterexample as a table (`results/*.trace.txt`). Each design has three files: `x.sv` (the design),
 `x_props.sv` (its properties) and `x_formal.sv` (a small top that connects the two). Planted bugs and lesson variants
-are switched on with `-D BUG`, `-D HELPER`, `-D DEFAULTS`, `-D SAME_CYCLE`, `-D NO_DISABLE`, `-D VAR_DELAY`, `-D PLAN`, `-D TYPO`, `-D LOOSE`, `-D NO_TM_ASSUME`, `-D NO_OWED_ASSUME`, `-D OVER` and `-D BIG`. Covers get their shortest trace too.
+are switched on with `-D BUG`, `-D HELPER`, `-D DEFAULTS`, `-D SAME_CYCLE`, `-D NO_DISABLE`, `-D VAR_DELAY`, `-D PLAN`, `-D TYPO`, `-D LOOSE`, `-D NO_TM_ASSUME`, `-D NO_OWED_ASSUME`, `-D OVER`, `-D BIG`, `-D BUG_DATA`, `-D BUG_WRAP`, `-D SMALL`, `-D STRONG` and `-D NO_GAP`. Covers get their shortest trace too.

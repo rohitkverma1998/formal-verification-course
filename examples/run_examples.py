@@ -48,6 +48,24 @@ CASES = [
     ("credit_full",       "credit", ["--k-induction", "--bound", "2"], [], None, "L5 run 3"),
     ("credit_big12",      "credit", ["--bound", "12"], ["BIG"], None, "L5 shrink"),
     ("credit_big40",      "credit", ["--bound", "40"], ["BIG"], ["empty_c"], "L5 shrink"),
+    # Lesson 6: verifying a delivered block (2-entry valid/ready buffer): bug hunting, then signoff
+    ("sbuf_hunt1",        "sbuf", ["--bound", "12"], ["BUG_DATA", "BUG_WRAP"], ["data_ok", "out_hold"], "L6 hunt 1"),
+    ("sbuf_hunt2",        "sbuf", ["--bound", "20"], ["BUG_WRAP"], ["slow_c"], "L6 hunt 2"),
+    ("sbuf_small",        "sbuf", ["--bound", "20"], ["BUG_WRAP", "SMALL"], ["seen_sat", "sat_c"], "L6 hunt 3"),
+    ("sbuf_deep",         "sbuf", ["--bound", "260"], ["BUG_WRAP"], None, "L6 hunt 3"),
+    ("sbuf_wrap_ind",     "sbuf", ["--k-induction", "--bound", "6"], ["BUG_WRAP"], None, "L6 hunt 3"),
+    ("sbuf_ind_plain",    "sbuf", ["--k-induction", "--bound", "6"], [], None, "L6 signoff 1"),
+    ("sbuf_ind_k10",      "sbuf", ["--k-induction", "--bound", "10"], [], None, "L6 signoff 1"),
+    ("sbuf_ind_k20",      "sbuf", ["--k-induction", "--bound", "20"], [], None, "L6 signoff 1"),
+    ("sbuf_ind_k2",       "sbuf", ["--k-induction", "--bound", "2"], ["STRONG"], None, "L6 signoff 2"),
+    ("sbuf_ind_k3",       "sbuf", ["--k-induction", "--bound", "3"], ["STRONG"], None, "L6 signoff 2"),
+    ("sbuf_ind_k4",       "sbuf", ["--k-induction", "--bound", "4"], ["STRONG"], None, "L6 signoff 2"),
+    ("sbuf_ind_k5",       "sbuf", ["--k-induction", "--bound", "5"], ["STRONG"], None, "L6 signoff 2"),
+    ("sbuf_signoff",      "sbuf", ["--k-induction", "--bound", "6"], ["STRONG"], None, "L6 signoff 2"),
+    ("sbuf_mutant",       "sbuf", ["--k-induction", "--bound", "6"], ["STRONG", "BUG_DATA"], None, "L6 signoff 3"),
+    ("sbuf_no_gap",       "sbuf", ["--k-induction", "--bound", "6"], ["STRONG", "NO_GAP"], None, "L6 signoff 3"),
+    ("sbuf_no_gap_bmc",   "sbuf", ["--bound", "12"], ["NO_GAP"], ["latency"], "L6 signoff 3"),
+    ("sbuf_cover_small",  "sbuf", ["--bound", "20"], ["SMALL"], ["sat_c"], "L6 signoff 4"),
 ]
 
 LINE = re.compile(r"^\[(?:\w+_formal\.props\.)?(.+?)\]\s.*?:?\s*(PROVED up to bound \d+|PROVED|REFUTED up to bound \d+|REFUTED|INCONCLUSIVE|ASSUMED|UNSUPPORTED[^\n]*)\s*$")
@@ -97,7 +115,7 @@ def shortest_trace(name, design, defines, prop):
 
 # Internal wires and data that do not help explain the failure.
 HIDE = {"din", "dout", "mem", "do_push", "do_pop", "nxt", "tags", "w0", "w1", "v", "third_ok", "KEY", "RELOCK", "K0", "K1", "K2", "N"}
-DECIMAL = {"credits", "count", "wr_ptr", "rd_ptr", "fill_tag", "lookup_tag", "tag"}
+DECIMAL = {"credits", "count", "wr_ptr", "rd_ptr", "fill_tag", "lookup_tag", "tag", "level", "seen", "age", "ahead"}
 HEX = {"key"}
 
 
