@@ -1,0 +1,7 @@
+# register, address, field, bits, access, reset value, hardware signal, flop inside the design
+# hardware signal: for RW the output the field drives, for RO the input it shows, for W1C the input that sets it
+CTRL,    0x0, EN,     0,   RW,  0,    en,        dut.en
+CTRL,    0x0, MODE,   3:1, RW,  0,    mode,      dut.mode
+STATUS,  0x1, STATUS, 7:0, RO,  -,    hw_status, -
+IRQ,     0x2, EVT,    3:0, W1C, 0,    hw_event,  dut.irq_bits
+SCRATCH, 0x3, DATA,   7:0, RW,  0xA5, -,         dut.scratch

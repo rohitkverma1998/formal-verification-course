@@ -1,0 +1,19 @@
+hw_EN fails; shortest counterexample, 3 cycles (0 = reset cycle)
+
+cycle            0      1      2
+rst              1      0      0
+we               1      1      0
+addr             4      4      2
+wdata           00     01     00
+hw_status       00     00     00
+hw_event      1011   0000   1111
+rdata           00     00     00
+en               0      0      1
+irq              0      0      0
+mode             0      0      0
+irq_bits      0000   0000   0000
+scratch         00     A5     A5
+a                0      0      2
+wr_ctrl          1      1      0
+wr_irq           0      0      0
+wr_scr           0      0      0

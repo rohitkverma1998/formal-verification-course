@@ -20,7 +20,7 @@
    WAY[2].way_valid_c           PROVED
    WAY[3].way_valid_c           PROVED
    cache_hit_when_present: shortest counterexample 2 cycles -> results/tcache_bug.trace.txt
-== fifo8_bmc  (L2 S13, 0.3 s)
+== fifo8_bmc  (L2 S13, 0.2 s)
    ebmc fifo8.sv fifo8_props.sv fifo8_formal.sv --top fifo8_formal --reset fifo8_formal.rst==1 --bound 20
    fifo_no_push_when_full       ASSUMED
    full_ptrs_meet               PROVED up to bound 20
@@ -286,7 +286,7 @@
    credits_max                  PROVED up to bound 12
    no_overspend                 PROVED up to bound 12
    conserve                     PROVED up to bound 12
-== credit_big40  (L5 shrink, 1.2 s)
+== credit_big40  (L5 shrink, 1.1 s)
    ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 40 -D BIG
    ret_only_if_owed             ASSUMED
    empty_c                      PROVED
@@ -348,7 +348,7 @@
    sat_c                        PROVED
    seen_sat: shortest counterexample 10 cycles -> results/sbuf_small.seen_sat.trace.txt
    sat_c: shortest trace 9 cycles -> results/sbuf_small.sat_c.trace.txt
-== sbuf_deep  (L6 hunt 3, 47.6 s)
+== sbuf_deep  (L6 hunt 3, 44.6 s)
    ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 260 -D BUG_WRAP
    in_hold                      ASSUMED
    ready_gap                    ASSUMED
@@ -423,7 +423,7 @@
    tracked_c                    PROVED
    slow_c                       PROVED
    sat_c                        INCONCLUSIVE
-== sbuf_ind_k2  (L6 signoff 2, 0.1 s)
+== sbuf_ind_k2  (L6 signoff 2, 0.0 s)
    ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 2 -D STRONG
    in_hold                      ASSUMED
    ready_gap                    ASSUMED
@@ -579,3 +579,218 @@
    slow_c                       PROVED
    sat_c                        PROVED
    sat_c: shortest trace 9 cycles -> results/sbuf_cover_small.trace.txt
+== chip_run1  (L7 connectivity 1, 0.0 s)
+   ebmc chip.sv chip_props.sv chip_formal.sv --top chip_formal --reset chip_formal.rst==1 --bound 20 -D BUG_SWAP -D BUG_MUX -D BUG_TIE
+   timer_irq                    PROVED up to bound 20
+   timer_irq_c                  REFUTED up to bound 20
+   uart_irq                     REFUTED
+   uart_irq_c                   PROVED
+   gpio_irq                     REFUTED
+   gpio_irq_c                   PROVED
+   spare_tie                    PROVED up to bound 20
+   pad_tx                       REFUTED
+   pad_tx_c                     PROVED
+   pad_tdo                      REFUTED
+   pad_tdo_c                    PROVED
+   irq_out                      PROVED up to bound 20
+   irq_out_c                    PROVED
+   uart_irq: shortest counterexample 1 cycles -> results/chip_run1.uart_irq.trace.txt
+   pad_tdo: shortest counterexample 1 cycles -> results/chip_run1.pad_tdo.trace.txt
+== chip_run2  (L7 connectivity 2, 0.0 s)
+   ebmc chip.sv chip_props.sv chip_formal.sv --top chip_formal --reset chip_formal.rst==1 --bound 20 -D BUG_TIE
+   timer_irq                    PROVED up to bound 20
+   timer_irq_c                  REFUTED up to bound 20
+   uart_irq                     PROVED up to bound 20
+   uart_irq_c                   PROVED
+   gpio_irq                     PROVED up to bound 20
+   gpio_irq_c                   PROVED
+   spare_tie                    PROVED up to bound 20
+   pad_tx                       PROVED up to bound 20
+   pad_tx_c                     PROVED
+   pad_tdo                      PROVED up to bound 20
+   pad_tdo_c                    PROVED
+   irq_out                      PROVED up to bound 20
+   irq_out_c                    PROVED
+== chip_dead  (L7 connectivity 2, 0.0 s)
+   ebmc chip.sv chip_props.sv chip_formal.sv --top chip_formal --reset chip_formal.rst==1 --k-induction --bound 1 -D BUG_TIE
+   timer_irq                    PROVED
+   timer_irq_c                  REFUTED
+   uart_irq                     PROVED
+   uart_irq_c                   PROVED
+   gpio_irq                     PROVED
+   gpio_irq_c                   PROVED
+   spare_tie                    PROVED
+   pad_tx                       PROVED
+   pad_tx_c                     PROVED
+   pad_tdo                      PROVED
+   pad_tdo_c                    INCONCLUSIVE
+   irq_out                      PROVED
+   irq_out_c                    PROVED
+== chip_fixed  (L7 connectivity 3, 0.0 s)
+   ebmc chip.sv chip_props.sv chip_formal.sv --top chip_formal --reset chip_formal.rst==1 --bound 20
+   timer_irq                    PROVED up to bound 20
+   timer_irq_c                  PROVED
+   uart_irq                     PROVED up to bound 20
+   uart_irq_c                   PROVED
+   gpio_irq                     PROVED up to bound 20
+   gpio_irq_c                   PROVED
+   spare_tie                    PROVED up to bound 20
+   pad_tx                       PROVED up to bound 20
+   pad_tx_c                     PROVED
+   pad_tdo                      PROVED up to bound 20
+   pad_tdo_c                    PROVED
+   irq_out                      PROVED up to bound 20
+   irq_out_c                    PROVED
+   timer_irq_c: shortest trace 8 cycles -> results/chip_fixed.trace.txt
+== chip_full  (L7 connectivity 3, 0.0 s)
+   ebmc chip.sv chip_props.sv chip_formal.sv --top chip_formal --reset chip_formal.rst==1 --k-induction --bound 1
+   timer_irq                    PROVED
+   timer_irq_c                  INCONCLUSIVE
+   uart_irq                     PROVED
+   uart_irq_c                   PROVED
+   gpio_irq                     PROVED
+   gpio_irq_c                   PROVED
+   spare_tie                    PROVED
+   pad_tx                       PROVED
+   pad_tx_c                     PROVED
+   pad_tdo                      PROVED
+   pad_tdo_c                    INCONCLUSIVE
+   irq_out                      PROVED
+   irq_out_c                    PROVED
+== xpipe_bugs  (L7 X 1, 0.0 s)
+   ebmc xpipe.sv xpipe_props.sv xpipe_formal.sv --top xpipe_formal --reset xpipe_formal.rst==1 --bound 10 -D BUG_ERR -D BUG_NORST
+   same_byte                    ASSUMED
+   valid_known                  PROVED up to bound 10
+   data_known                   PROVED up to bound 10
+   tag_known                    REFUTED
+   err_known                    REFUTED
+   x_inside_c                   PROVED
+   byte_out_c                   PROVED
+   err_c                        PROVED
+   err_known: shortest counterexample 2 cycles -> results/xpipe_bugs.err_known.trace.txt
+   tag_known: shortest counterexample 1 cycles -> results/xpipe_bugs.tag_known.trace.txt
+== xpipe_no_same  (L7 X setup, 0.0 s)
+   ebmc xpipe.sv xpipe_props.sv xpipe_formal.sv --top xpipe_formal --reset xpipe_formal.rst==1 --bound 10 -D NO_SAME_BYTE
+   valid_known                  PROVED up to bound 10
+   data_known                   REFUTED
+   tag_known                    PROVED up to bound 10
+   err_known                    REFUTED
+   x_inside_c                   PROVED
+   byte_out_c                   PROVED
+   err_c                        PROVED
+   data_known: shortest counterexample 3 cycles -> results/xpipe_no_same.trace.txt
+== xpipe_fixed  (L7 X 2, 0.0 s)
+   ebmc xpipe.sv xpipe_props.sv xpipe_formal.sv --top xpipe_formal --reset xpipe_formal.rst==1 --bound 10
+   same_byte                    ASSUMED
+   valid_known                  PROVED up to bound 10
+   data_known                   PROVED up to bound 10
+   tag_known                    PROVED up to bound 10
+   err_known                    PROVED up to bound 10
+   x_inside_c                   PROVED
+   byte_out_c                   PROVED
+   err_c                        PROVED
+   x_inside_c: shortest trace 1 cycles -> results/xpipe_fixed.trace.txt
+== xpipe_full  (L7 X 2, 0.0 s)
+   ebmc xpipe.sv xpipe_props.sv xpipe_formal.sv --top xpipe_formal --reset xpipe_formal.rst==1 --k-induction --bound 3
+   same_byte                    ASSUMED
+   valid_known                  PROVED
+   data_known                   PROVED
+   tag_known                    PROVED
+   err_known                    PROVED
+   x_inside_c                   PROVED
+   byte_out_c                   PROVED
+   err_c                        PROVED
+== regs_run1  (L7 registers 1, 0.0 s)
+   ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --bound 8 -D BUG_W1C -D BUG_DECODE -D BUG_RESET
+   hw_EN                        REFUTED
+   hw_MODE                      REFUTED
+   rd_CTRL                      REFUTED
+   wr_CTRL_c                    PROVED
+   rd_STATUS                    PROVED up to bound 8
+   rd_IRQ                       REFUTED
+   wr_IRQ_c                     PROVED
+   rd_SCRATCH                   REFUTED
+   wr_SCRATCH_c                 PROVED
+   rd_unmapped                  REFUTED
+   EVT_set_c                    PROVED
+== regs_reset  (L7 registers 1, 0.0 s)
+   ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --bound 8 -D BUG_RESET
+   hw_EN                        PROVED up to bound 8
+   hw_MODE                      PROVED up to bound 8
+   rd_CTRL                      PROVED up to bound 8
+   wr_CTRL_c                    PROVED
+   rd_STATUS                    PROVED up to bound 8
+   rd_IRQ                       PROVED up to bound 8
+   wr_IRQ_c                     PROVED
+   rd_SCRATCH                   REFUTED
+   wr_SCRATCH_c                 PROVED
+   rd_unmapped                  PROVED up to bound 8
+   EVT_set_c                    PROVED
+   rd_SCRATCH: shortest counterexample 1 cycles -> results/regs_reset.trace.txt
+== regs_w1c  (L7 registers 1, 0.0 s)
+   ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --bound 8 -D BUG_W1C
+   hw_EN                        PROVED up to bound 8
+   hw_MODE                      PROVED up to bound 8
+   rd_CTRL                      PROVED up to bound 8
+   wr_CTRL_c                    PROVED
+   rd_STATUS                    PROVED up to bound 8
+   rd_IRQ                       REFUTED
+   wr_IRQ_c                     PROVED
+   rd_SCRATCH                   PROVED up to bound 8
+   wr_SCRATCH_c                 PROVED
+   rd_unmapped                  PROVED up to bound 8
+   EVT_set_c                    PROVED
+   rd_IRQ: shortest counterexample 2 cycles -> results/regs_w1c.trace.txt
+== regs_decode  (L7 registers 1, 0.0 s)
+   ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --bound 8 -D BUG_DECODE
+   hw_EN                        REFUTED
+   hw_MODE                      REFUTED
+   rd_CTRL                      REFUTED
+   wr_CTRL_c                    PROVED
+   rd_STATUS                    PROVED up to bound 8
+   rd_IRQ                       REFUTED
+   wr_IRQ_c                     PROVED
+   rd_SCRATCH                   REFUTED
+   wr_SCRATCH_c                 PROVED
+   rd_unmapped                  REFUTED
+   EVT_set_c                    PROVED
+   hw_EN: shortest counterexample 2 cycles -> results/regs_decode.trace.txt
+== regs_fixed  (L7 registers 2, 0.0 s)
+   ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --bound 8
+   hw_EN                        PROVED up to bound 8
+   hw_MODE                      PROVED up to bound 8
+   rd_CTRL                      PROVED up to bound 8
+   wr_CTRL_c                    PROVED
+   rd_STATUS                    PROVED up to bound 8
+   rd_IRQ                       PROVED up to bound 8
+   wr_IRQ_c                     PROVED
+   rd_SCRATCH                   PROVED up to bound 8
+   wr_SCRATCH_c                 PROVED
+   rd_unmapped                  PROVED up to bound 8
+   EVT_set_c                    PROVED
+== regs_ind  (L7 registers 2, 0.0 s)
+   ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --k-induction --bound 1
+   hw_EN                        PROVED
+   hw_MODE                      PROVED
+   rd_CTRL                      INCONCLUSIVE
+   wr_CTRL_c                    PROVED
+   rd_STATUS                    PROVED
+   rd_IRQ                       INCONCLUSIVE
+   wr_IRQ_c                     PROVED
+   rd_SCRATCH                   INCONCLUSIVE
+   wr_SCRATCH_c                 PROVED
+   rd_unmapped                  PROVED
+   EVT_set_c                    INCONCLUSIVE
+== regs_full  (L7 registers 2, 0.0 s)
+   ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --k-induction --bound 1 -D FULL
+   hw_EN                        PROVED
+   hw_MODE                      PROVED
+   rd_CTRL                      PROVED
+   wr_CTRL_c                    PROVED
+   rd_STATUS                    PROVED
+   rd_IRQ                       PROVED
+   wr_IRQ_c                     PROVED
+   rd_SCRATCH                   PROVED
+   wr_SCRATCH_c                 PROVED
+   rd_unmapped                  PROVED
+   EVT_set_c                    INCONCLUSIVE

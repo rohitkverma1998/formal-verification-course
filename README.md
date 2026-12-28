@@ -5,7 +5,7 @@
 **Watch on YouTube:** [Formal Verification playlist](https://www.youtube.com/playlist?list=PLVWpIDxqivZ8) on the
 [VLSI From Zero](https://www.youtube.com/@VLSIFromZero) channel, with exact English captions.
 
-Six lessons, each about 50 minutes, played in the browser with a voice you can choose (Microsoft Edge has a good
+Seven lessons, each about 50 minutes, played in the browser with a voice you can choose (Microsoft Edge has a good
 English (India) voice, "Neerja"). Every term is defined and every idea is shown step by step on an example.
 
 1. **Why formal?** What formal verification is, where it fits next to simulation, its limits, and how teams make it scale.
@@ -24,12 +24,16 @@ English (India) voice, "Neerja"). Every term is defined and every idea is shown 
    checks that follow one byte, bug hunting (bounded runs and their blind spots, reaching a deep bug), then signoff
    (full proofs with induction and helper facts, a planted-bug check, an assumption audit, exit criteria).
    ([video](https://youtu.be/-jCXKVSBXi4))
+7. **Formal apps.** Ready-made formal flows for one job each: connectivity checks generated from a connection table
+   (swapped wires, an inverted mux, a dead source), X propagation with two copies of the design (a bug that plain
+   simulation hides), register checks generated from a register map (reset value, write-1-to-clear, address decode),
+   full proofs, and a tour of the other apps.
 
 Each lesson also has an interview-style drill, and a **Real interview questions** list: questions people report being
 asked, copied from public pages with a link to each source (and the company, when the page names it), with short
 answers written for this course.
 
-The explanations, the examples and the small made-up demo designs (a toy cache, a FIFO, an arbiter, a delay line, a debug-port unlock block, a credit-based sender and a 2-entry valid/ready buffer) are written
+The explanations, the examples and the small made-up demo designs (a toy cache, a FIFO, an arbiter, a delay line, a debug-port unlock block, a credit-based sender, a 2-entry valid/ready buffer, a tiny chip top, a 2-stage pipeline and a register block) are written
 for this course.
 
 The whole course is one file, `index.html`, with no build step and no tracking.
@@ -49,6 +53,7 @@ and "Blank", and press Print.
 | 4 · Formal property verification (69 short answer + 37 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-4-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-4-practice.pdf) |
 | 5 · Formal for design exploration (59 short answer + 32 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-5-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-5-practice.pdf) |
 | 6 · Formal to verify a design (32 short answer + 21 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-6-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-6-practice.pdf) |
+| 7 · Formal apps (32 short answer + 22 multiple choice) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-7-answers.pdf) | [PDF](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-7-practice.pdf) |
 
 Real interview questions with our answers (also in each lesson's **★ Real interview questions** tab, with a Print button):
 [Lesson 1](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-1-real-questions.pdf) ·
@@ -56,7 +61,8 @@ Real interview questions with our answers (also in each lesson's **★ Real inte
 [Lesson 3](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-3-real-questions.pdf) ·
 [Lesson 4](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-4-real-questions.pdf) ·
 [Lesson 5](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-5-real-questions.pdf) ·
-[Lesson 6](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-6-real-questions.pdf)
+[Lesson 6](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-6-real-questions.pdf) ·
+[Lesson 7](https://rohitkverma1998.github.io/formal-verification-course/revision/lesson-7-real-questions.pdf)
 
 ## Real tool results, inside the lessons
 
@@ -88,6 +94,9 @@ The demo designs are real SystemVerilog, checked with **EBMC**, a free, open-sou
 | 6 · Reaching a deep bug | a 3-bit counter finds the wrap bug at cycle 10 in 0.2 s; the full-size run needs bound 260 (40 s); induction says INCONCLUSIVE |
 | 6 · Signoff runs | k-induction INCONCLUSIVE on three checks; with a helper fact tying the pointers to the count, all PROVED (k = 6) |
 | 6 · Can we trust the proofs? | a planted bug makes the signoff proofs fail; without the downstream assumption only the latency check fails |
+| 7 · Connectivity | 7 checks generated from a connection table: swapped interrupts and an inverted pad mux fail at cycle 1; a timer tied off passes its check but its cover can never be reached; fixed, all 7 PROVED |
+| 7 · X propagation | a real simulation keeps an error flag at 0 (X-optimism); two copies of the design find it at cycle 2, plus a counter without reset; fixed, all PROVED |
+| 7 · Register checks | checks generated from a register map: a wrong reset value, a write-1-to-clear bit written like a normal one, an address-decode bug (one bug, six failures); full proofs with flop facts |
 
 ### Run it yourself
 
@@ -99,4 +108,10 @@ python3 run_examples.py          # needs ebmc on PATH, or EBMC=/path/to/ebmc
 It runs every check (each takes well under a second) and writes `results/summary.txt` plus, for every failure, the
 shortest counterexample as a table (`results/*.trace.txt`). Each design has three files: `x.sv` (the design),
 `x_props.sv` (its properties) and `x_formal.sv` (a small top that connects the two). Planted bugs and lesson variants
-are switched on with `-D BUG`, `-D HELPER`, `-D DEFAULTS`, `-D SAME_CYCLE`, `-D NO_DISABLE`, `-D VAR_DELAY`, `-D PLAN`, `-D TYPO`, `-D LOOSE`, `-D NO_TM_ASSUME`, `-D NO_OWED_ASSUME`, `-D OVER`, `-D BIG`, `-D BUG_DATA`, `-D BUG_WRAP`, `-D SMALL`, `-D STRONG` and `-D NO_GAP`. Covers get their shortest trace too.
+are switched on with `-D BUG`, `-D HELPER`, `-D DEFAULTS`, `-D SAME_CYCLE`, `-D NO_DISABLE`, `-D VAR_DELAY`, `-D PLAN`, `-D TYPO`, `-D LOOSE`, `-D NO_TM_ASSUME`, `-D NO_OWED_ASSUME`, `-D OVER`, `-D BIG`, `-D BUG_DATA`, `-D BUG_WRAP`, `-D SMALL`, `-D STRONG`, `-D NO_GAP`, `-D BUG_SWAP`, `-D BUG_MUX`, `-D BUG_TIE`, `-D BUG_ERR`, `-D BUG_NORST`, `-D NO_SAME_BYTE`, `-D BUG_W1C`, `-D BUG_DECODE`, `-D BUG_RESET` and `-D FULL`. Covers get their shortest trace too.
+
+Lesson 7's apps: `chip/gen_conn.py` turns the connection table `chip/chip_conn.csv` into `chip_props.sv` and
+`chip_formal.sv`; `regs/gen_regs.py` turns the register map `regs/regs.csv` into `regs_props.sv` and `regs_formal.sv`
+(both are already generated; rerun them after editing a table). `xpipe/xpipe_formal.sv` holds the two copies for the
+X check, and `xpipe/xpipe_sim.sv` is the plain simulation shown in the lesson (free Icarus Verilog:
+`iverilog -g2012 -D BUG_ERR -D BUG_NORST -o sim xpipe.sv xpipe_sim.sv && vvp sim`).

@@ -3,7 +3,7 @@
   "case": "tcache_prove",
   "scene": "L1 S15",
   "command": "ebmc tcache.sv tcache_props.sv tcache_formal.sv --top tcache_formal --reset tcache_formal.rst==1 --k-induction --bound 1",
-  "seconds": 0.01,
+  "seconds": 0.02,
   "results": {
    "cache_hit_when_present": "PROVED",
    "WAY[0].way_valid_c": "INCONCLUSIVE",
@@ -241,7 +241,7 @@
   "case": "dly_bug",
   "scene": "L3 S16",
   "command": "ebmc dly.sv dly_props.sv dly_formal.sv --top dly_formal --reset dly_formal.rst==1 --bound 10 -D BUG",
-  "seconds": 0.01,
+  "seconds": 0.0,
   "results": {
    "am_delay_stable": "ASSUMED",
    "DEL[0].good_delay": "PROVED up to bound 10",
@@ -485,7 +485,7 @@
   "case": "credit_big40",
   "scene": "L5 shrink",
   "command": "ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 40 -D BIG",
-  "seconds": 1.2,
+  "seconds": 1.07,
   "results": {
    "ret_only_if_owed": "ASSUMED",
    "empty_c": "PROVED",
@@ -530,7 +530,7 @@
   "case": "sbuf_hunt2",
   "scene": "L6 hunt 2",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 20 -D BUG_WRAP",
-  "seconds": 0.2,
+  "seconds": 0.19,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -581,7 +581,7 @@
   "case": "sbuf_deep",
   "scene": "L6 hunt 3",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 260 -D BUG_WRAP",
-  "seconds": 47.57,
+  "seconds": 44.63,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -665,7 +665,7 @@
   "case": "sbuf_ind_k20",
   "scene": "L6 signoff 1",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 20",
-  "seconds": 0.39,
+  "seconds": 0.36,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -894,6 +894,333 @@
   },
   "shortest_cover_trace_cycles": {
    "sat_c": 9
+  }
+ },
+ {
+  "case": "chip_run1",
+  "scene": "L7 connectivity 1",
+  "command": "ebmc chip.sv chip_props.sv chip_formal.sv --top chip_formal --reset chip_formal.rst==1 --bound 20 -D BUG_SWAP -D BUG_MUX -D BUG_TIE",
+  "seconds": 0.03,
+  "results": {
+   "timer_irq": "PROVED up to bound 20",
+   "timer_irq_c": "REFUTED up to bound 20",
+   "uart_irq": "REFUTED",
+   "uart_irq_c": "PROVED",
+   "gpio_irq": "REFUTED",
+   "gpio_irq_c": "PROVED",
+   "spare_tie": "PROVED up to bound 20",
+   "pad_tx": "REFUTED",
+   "pad_tx_c": "PROVED",
+   "pad_tdo": "REFUTED",
+   "pad_tdo_c": "PROVED",
+   "irq_out": "PROVED up to bound 20",
+   "irq_out_c": "PROVED"
+  },
+  "shortest_counterexample_cycles": {
+   "uart_irq": 1,
+   "pad_tdo": 1
+  }
+ },
+ {
+  "case": "chip_run2",
+  "scene": "L7 connectivity 2",
+  "command": "ebmc chip.sv chip_props.sv chip_formal.sv --top chip_formal --reset chip_formal.rst==1 --bound 20 -D BUG_TIE",
+  "seconds": 0.02,
+  "results": {
+   "timer_irq": "PROVED up to bound 20",
+   "timer_irq_c": "REFUTED up to bound 20",
+   "uart_irq": "PROVED up to bound 20",
+   "uart_irq_c": "PROVED",
+   "gpio_irq": "PROVED up to bound 20",
+   "gpio_irq_c": "PROVED",
+   "spare_tie": "PROVED up to bound 20",
+   "pad_tx": "PROVED up to bound 20",
+   "pad_tx_c": "PROVED",
+   "pad_tdo": "PROVED up to bound 20",
+   "pad_tdo_c": "PROVED",
+   "irq_out": "PROVED up to bound 20",
+   "irq_out_c": "PROVED"
+  }
+ },
+ {
+  "case": "chip_dead",
+  "scene": "L7 connectivity 2",
+  "command": "ebmc chip.sv chip_props.sv chip_formal.sv --top chip_formal --reset chip_formal.rst==1 --k-induction --bound 1 -D BUG_TIE",
+  "seconds": 0.01,
+  "results": {
+   "timer_irq": "PROVED",
+   "timer_irq_c": "REFUTED",
+   "uart_irq": "PROVED",
+   "uart_irq_c": "PROVED",
+   "gpio_irq": "PROVED",
+   "gpio_irq_c": "PROVED",
+   "spare_tie": "PROVED",
+   "pad_tx": "PROVED",
+   "pad_tx_c": "PROVED",
+   "pad_tdo": "PROVED",
+   "pad_tdo_c": "INCONCLUSIVE",
+   "irq_out": "PROVED",
+   "irq_out_c": "PROVED"
+  }
+ },
+ {
+  "case": "chip_fixed",
+  "scene": "L7 connectivity 3",
+  "command": "ebmc chip.sv chip_props.sv chip_formal.sv --top chip_formal --reset chip_formal.rst==1 --bound 20",
+  "seconds": 0.03,
+  "results": {
+   "timer_irq": "PROVED up to bound 20",
+   "timer_irq_c": "PROVED",
+   "uart_irq": "PROVED up to bound 20",
+   "uart_irq_c": "PROVED",
+   "gpio_irq": "PROVED up to bound 20",
+   "gpio_irq_c": "PROVED",
+   "spare_tie": "PROVED up to bound 20",
+   "pad_tx": "PROVED up to bound 20",
+   "pad_tx_c": "PROVED",
+   "pad_tdo": "PROVED up to bound 20",
+   "pad_tdo_c": "PROVED",
+   "irq_out": "PROVED up to bound 20",
+   "irq_out_c": "PROVED"
+  },
+  "shortest_cover_trace_cycles": {
+   "timer_irq_c": 8
+  }
+ },
+ {
+  "case": "chip_full",
+  "scene": "L7 connectivity 3",
+  "command": "ebmc chip.sv chip_props.sv chip_formal.sv --top chip_formal --reset chip_formal.rst==1 --k-induction --bound 1",
+  "seconds": 0.01,
+  "results": {
+   "timer_irq": "PROVED",
+   "timer_irq_c": "INCONCLUSIVE",
+   "uart_irq": "PROVED",
+   "uart_irq_c": "PROVED",
+   "gpio_irq": "PROVED",
+   "gpio_irq_c": "PROVED",
+   "spare_tie": "PROVED",
+   "pad_tx": "PROVED",
+   "pad_tx_c": "PROVED",
+   "pad_tdo": "PROVED",
+   "pad_tdo_c": "INCONCLUSIVE",
+   "irq_out": "PROVED",
+   "irq_out_c": "PROVED"
+  }
+ },
+ {
+  "case": "xpipe_bugs",
+  "scene": "L7 X 1",
+  "command": "ebmc xpipe.sv xpipe_props.sv xpipe_formal.sv --top xpipe_formal --reset xpipe_formal.rst==1 --bound 10 -D BUG_ERR -D BUG_NORST",
+  "seconds": 0.02,
+  "results": {
+   "same_byte": "ASSUMED",
+   "valid_known": "PROVED up to bound 10",
+   "data_known": "PROVED up to bound 10",
+   "tag_known": "REFUTED",
+   "err_known": "REFUTED",
+   "x_inside_c": "PROVED",
+   "byte_out_c": "PROVED",
+   "err_c": "PROVED"
+  },
+  "shortest_counterexample_cycles": {
+   "err_known": 2,
+   "tag_known": 1
+  }
+ },
+ {
+  "case": "xpipe_no_same",
+  "scene": "L7 X setup",
+  "command": "ebmc xpipe.sv xpipe_props.sv xpipe_formal.sv --top xpipe_formal --reset xpipe_formal.rst==1 --bound 10 -D NO_SAME_BYTE",
+  "seconds": 0.02,
+  "results": {
+   "valid_known": "PROVED up to bound 10",
+   "data_known": "REFUTED",
+   "tag_known": "PROVED up to bound 10",
+   "err_known": "REFUTED",
+   "x_inside_c": "PROVED",
+   "byte_out_c": "PROVED",
+   "err_c": "PROVED"
+  },
+  "shortest_counterexample_cycles": {
+   "data_known": 3
+  }
+ },
+ {
+  "case": "xpipe_fixed",
+  "scene": "L7 X 2",
+  "command": "ebmc xpipe.sv xpipe_props.sv xpipe_formal.sv --top xpipe_formal --reset xpipe_formal.rst==1 --bound 10",
+  "seconds": 0.02,
+  "results": {
+   "same_byte": "ASSUMED",
+   "valid_known": "PROVED up to bound 10",
+   "data_known": "PROVED up to bound 10",
+   "tag_known": "PROVED up to bound 10",
+   "err_known": "PROVED up to bound 10",
+   "x_inside_c": "PROVED",
+   "byte_out_c": "PROVED",
+   "err_c": "PROVED"
+  },
+  "shortest_cover_trace_cycles": {
+   "x_inside_c": 1
+  }
+ },
+ {
+  "case": "xpipe_full",
+  "scene": "L7 X 2",
+  "command": "ebmc xpipe.sv xpipe_props.sv xpipe_formal.sv --top xpipe_formal --reset xpipe_formal.rst==1 --k-induction --bound 3",
+  "seconds": 0.02,
+  "results": {
+   "same_byte": "ASSUMED",
+   "valid_known": "PROVED",
+   "data_known": "PROVED",
+   "tag_known": "PROVED",
+   "err_known": "PROVED",
+   "x_inside_c": "PROVED",
+   "byte_out_c": "PROVED",
+   "err_c": "PROVED"
+  }
+ },
+ {
+  "case": "regs_run1",
+  "scene": "L7 registers 1",
+  "command": "ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --bound 8 -D BUG_W1C -D BUG_DECODE -D BUG_RESET",
+  "seconds": 0.02,
+  "results": {
+   "hw_EN": "REFUTED",
+   "hw_MODE": "REFUTED",
+   "rd_CTRL": "REFUTED",
+   "wr_CTRL_c": "PROVED",
+   "rd_STATUS": "PROVED up to bound 8",
+   "rd_IRQ": "REFUTED",
+   "wr_IRQ_c": "PROVED",
+   "rd_SCRATCH": "REFUTED",
+   "wr_SCRATCH_c": "PROVED",
+   "rd_unmapped": "REFUTED",
+   "EVT_set_c": "PROVED"
+  }
+ },
+ {
+  "case": "regs_reset",
+  "scene": "L7 registers 1",
+  "command": "ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --bound 8 -D BUG_RESET",
+  "seconds": 0.03,
+  "results": {
+   "hw_EN": "PROVED up to bound 8",
+   "hw_MODE": "PROVED up to bound 8",
+   "rd_CTRL": "PROVED up to bound 8",
+   "wr_CTRL_c": "PROVED",
+   "rd_STATUS": "PROVED up to bound 8",
+   "rd_IRQ": "PROVED up to bound 8",
+   "wr_IRQ_c": "PROVED",
+   "rd_SCRATCH": "REFUTED",
+   "wr_SCRATCH_c": "PROVED",
+   "rd_unmapped": "PROVED up to bound 8",
+   "EVT_set_c": "PROVED"
+  },
+  "shortest_counterexample_cycles": {
+   "rd_SCRATCH": 1
+  }
+ },
+ {
+  "case": "regs_w1c",
+  "scene": "L7 registers 1",
+  "command": "ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --bound 8 -D BUG_W1C",
+  "seconds": 0.03,
+  "results": {
+   "hw_EN": "PROVED up to bound 8",
+   "hw_MODE": "PROVED up to bound 8",
+   "rd_CTRL": "PROVED up to bound 8",
+   "wr_CTRL_c": "PROVED",
+   "rd_STATUS": "PROVED up to bound 8",
+   "rd_IRQ": "REFUTED",
+   "wr_IRQ_c": "PROVED",
+   "rd_SCRATCH": "PROVED up to bound 8",
+   "wr_SCRATCH_c": "PROVED",
+   "rd_unmapped": "PROVED up to bound 8",
+   "EVT_set_c": "PROVED"
+  },
+  "shortest_counterexample_cycles": {
+   "rd_IRQ": 2
+  }
+ },
+ {
+  "case": "regs_decode",
+  "scene": "L7 registers 1",
+  "command": "ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --bound 8 -D BUG_DECODE",
+  "seconds": 0.02,
+  "results": {
+   "hw_EN": "REFUTED",
+   "hw_MODE": "REFUTED",
+   "rd_CTRL": "REFUTED",
+   "wr_CTRL_c": "PROVED",
+   "rd_STATUS": "PROVED up to bound 8",
+   "rd_IRQ": "REFUTED",
+   "wr_IRQ_c": "PROVED",
+   "rd_SCRATCH": "REFUTED",
+   "wr_SCRATCH_c": "PROVED",
+   "rd_unmapped": "REFUTED",
+   "EVT_set_c": "PROVED"
+  },
+  "shortest_counterexample_cycles": {
+   "hw_EN": 2
+  }
+ },
+ {
+  "case": "regs_fixed",
+  "scene": "L7 registers 2",
+  "command": "ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --bound 8",
+  "seconds": 0.03,
+  "results": {
+   "hw_EN": "PROVED up to bound 8",
+   "hw_MODE": "PROVED up to bound 8",
+   "rd_CTRL": "PROVED up to bound 8",
+   "wr_CTRL_c": "PROVED",
+   "rd_STATUS": "PROVED up to bound 8",
+   "rd_IRQ": "PROVED up to bound 8",
+   "wr_IRQ_c": "PROVED",
+   "rd_SCRATCH": "PROVED up to bound 8",
+   "wr_SCRATCH_c": "PROVED",
+   "rd_unmapped": "PROVED up to bound 8",
+   "EVT_set_c": "PROVED"
+  }
+ },
+ {
+  "case": "regs_ind",
+  "scene": "L7 registers 2",
+  "command": "ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --k-induction --bound 1",
+  "seconds": 0.02,
+  "results": {
+   "hw_EN": "PROVED",
+   "hw_MODE": "PROVED",
+   "rd_CTRL": "INCONCLUSIVE",
+   "wr_CTRL_c": "PROVED",
+   "rd_STATUS": "PROVED",
+   "rd_IRQ": "INCONCLUSIVE",
+   "wr_IRQ_c": "PROVED",
+   "rd_SCRATCH": "INCONCLUSIVE",
+   "wr_SCRATCH_c": "PROVED",
+   "rd_unmapped": "PROVED",
+   "EVT_set_c": "INCONCLUSIVE"
+  }
+ },
+ {
+  "case": "regs_full",
+  "scene": "L7 registers 2",
+  "command": "ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --k-induction --bound 1 -D FULL",
+  "seconds": 0.02,
+  "results": {
+   "hw_EN": "PROVED",
+   "hw_MODE": "PROVED",
+   "rd_CTRL": "PROVED",
+   "wr_CTRL_c": "PROVED",
+   "rd_STATUS": "PROVED",
+   "rd_IRQ": "PROVED",
+   "wr_IRQ_c": "PROVED",
+   "rd_SCRATCH": "PROVED",
+   "wr_SCRATCH_c": "PROVED",
+   "rd_unmapped": "PROVED",
+   "EVT_set_c": "INCONCLUSIVE"
   }
  }
 ]

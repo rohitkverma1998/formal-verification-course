@@ -1,0 +1,8 @@
+# name, from, to, condition (blank = always), delay in cycles
+timer_irq, dut.u_timer.irq, dut.u_intc.irq_in[0], , 0
+uart_irq, dut.u_uart.irq, dut.u_intc.irq_in[1], , 0
+gpio_irq, dut.u_gpio.irq, dut.u_intc.irq_in[2], , 0
+spare_tie, 1'b0, dut.u_intc.irq_in[3], , 0
+pad_tx, dut.u_uart.tx, dut.pad0, !dut.test_mode, 0
+pad_tdo, dut.u_tap.tdo, dut.pad0, dut.test_mode, 0
+irq_out, dut.u_intc.any, dut.cpu_irq, , 1

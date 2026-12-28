@@ -1,0 +1,19 @@
+rd_SCRATCH fails; shortest counterexample, 2 cycles (0 = reset cycle)
+
+cycle            0      1
+rst              1      0
+we               0      1
+addr             2      3
+wdata           00     A0
+hw_status       00     00
+hw_event      1001   0000
+rdata           00     5A
+en               0      0
+irq              0      0
+mode             0      0
+irq_bits      0000   0000
+scratch         00     5A
+a                2      3
+wr_ctrl          0      0
+wr_irq           0      0
+wr_scr           0      1

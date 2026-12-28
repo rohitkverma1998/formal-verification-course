@@ -1,0 +1,19 @@
+rd_IRQ fails; shortest counterexample, 3 cycles (0 = reset cycle)
+
+cycle            0      1      2
+rst              1      0      0
+we               0      1      0
+addr             4      2      2
+wdata           00     01     00
+hw_status       00     00     00
+hw_event      1110   0000   1110
+rdata           00     00     01
+en               0      0      0
+irq              0      0      1
+mode             0      0      0
+irq_bits      0000   0000   0001
+scratch         00     A5     A5
+a                4      2      2
+wr_ctrl          0      0      0
+wr_irq           0      1      0
+wr_scr           0      0      0

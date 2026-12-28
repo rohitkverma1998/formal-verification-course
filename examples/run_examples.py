@@ -66,6 +66,24 @@ CASES = [
     ("sbuf_no_gap",       "sbuf", ["--k-induction", "--bound", "6"], ["STRONG", "NO_GAP"], None, "L6 signoff 3"),
     ("sbuf_no_gap_bmc",   "sbuf", ["--bound", "12"], ["NO_GAP"], ["latency"], "L6 signoff 3"),
     ("sbuf_cover_small",  "sbuf", ["--bound", "20"], ["SMALL"], ["sat_c"], "L6 signoff 4"),
+    # Lesson 7: formal apps. Checks generated from a table (chip/gen_conn.py, regs/gen_regs.py) or made
+    # generic (xpipe: two copies of the design, every unknown value chosen separately in each copy)
+    ("chip_run1",         "chip", ["--bound", "20"], ["BUG_SWAP", "BUG_MUX", "BUG_TIE"], ["uart_irq", "pad_tdo"], "L7 connectivity 1"),
+    ("chip_run2",         "chip", ["--bound", "20"], ["BUG_TIE"], None, "L7 connectivity 2"),
+    ("chip_dead",         "chip", ["--k-induction", "--bound", "1"], ["BUG_TIE"], None, "L7 connectivity 2"),
+    ("chip_fixed",        "chip", ["--bound", "20"], [], ["timer_irq_c"], "L7 connectivity 3"),
+    ("chip_full",         "chip", ["--k-induction", "--bound", "1"], [], None, "L7 connectivity 3"),
+    ("xpipe_bugs",        "xpipe", ["--bound", "10"], ["BUG_ERR", "BUG_NORST"], ["err_known", "tag_known"], "L7 X 1"),
+    ("xpipe_no_same",     "xpipe", ["--bound", "10"], ["NO_SAME_BYTE"], ["data_known"], "L7 X setup"),
+    ("xpipe_fixed",       "xpipe", ["--bound", "10"], [], ["x_inside_c"], "L7 X 2"),
+    ("xpipe_full",        "xpipe", ["--k-induction", "--bound", "3"], [], None, "L7 X 2"),
+    ("regs_run1",         "regs", ["--bound", "8"], ["BUG_W1C", "BUG_DECODE", "BUG_RESET"], None, "L7 registers 1"),
+    ("regs_reset",        "regs", ["--bound", "8"], ["BUG_RESET"], ["rd_SCRATCH"], "L7 registers 1"),
+    ("regs_w1c",          "regs", ["--bound", "8"], ["BUG_W1C"], ["rd_IRQ"], "L7 registers 1"),
+    ("regs_decode",       "regs", ["--bound", "8"], ["BUG_DECODE"], ["hw_EN"], "L7 registers 1"),
+    ("regs_fixed",        "regs", ["--bound", "8"], [], None, "L7 registers 2"),
+    ("regs_ind",          "regs", ["--k-induction", "--bound", "1"], [], None, "L7 registers 2"),
+    ("regs_full",         "regs", ["--k-induction", "--bound", "1"], ["FULL"], None, "L7 registers 2"),
 ]
 
 LINE = re.compile(r"^\[(?:\w+_formal\.props\.)?(.+?)\]\s.*?:?\s*(PROVED up to bound \d+|PROVED|REFUTED up to bound \d+|REFUTED|INCONCLUSIVE|ASSUMED|UNSUPPORTED[^\n]*)\s*$")
@@ -115,8 +133,11 @@ def shortest_trace(name, design, defines, prop):
 
 # Internal wires and data that do not help explain the failure.
 HIDE = {"din", "dout", "mem", "do_push", "do_pop", "nxt", "tags", "w0", "w1", "v", "third_ok", "KEY", "RELOCK", "K0", "K1", "K2", "N"}
-DECIMAL = {"credits", "count", "wr_ptr", "rd_ptr", "fill_tag", "lookup_tag", "tag", "level", "seen", "age", "ahead"}
+DECIMAL = {"credits", "count", "wr_ptr", "rd_ptr", "fill_tag", "lookup_tag", "tag", "level", "seen", "age", "ahead",
+           "tag_a", "tag_b", "a.tag", "b.tag", "addr", "a", "mode", "m_MODE"}
 HEX = {"key"}
+BYTE = {"rdata", "wdata", "hw_status", "scratch", "d1", "d2", "in_data_a", "in_data_b", "out_data_a", "out_data_b",
+        "d1_a", "d1_b", "a.d1", "b.d1", "a.d2", "b.d2", "a.out_data", "b.out_data", "a.in_data", "b.in_data"}
 
 
 def trace_table(states):
@@ -128,7 +149,7 @@ def trace_table(states):
             if ".props." in n or n.endswith(".clk"):
                 continue
             n = n.split(".", 1)[1].replace("dut.", "")
-            if n in HIDE:
+            if n in HIDE or n.startswith("w_"):          # w_*: copies made by a generated formal top
                 continue
             val = v["value"].strip()
             if val.startswith("{"):                       # an array: one row per element
@@ -140,6 +161,8 @@ def trace_table(states):
                 m = re.fullmatch(r"(\d+)'([bh])([0-9A-Fa-f]+)", x)
                 if n in HEX:                              # 16-bit words: 4 hex digits, like the spec
                     x = "%04X" % (int(m.group(3), 2 if m.group(2) == "b" else 16) if m else int(x))
+                elif n in BYTE and (m or x.isdigit()):    # bytes: 2 hex digits, like the register map
+                    x = "%02X" % (int(m.group(3), 2 if m.group(2) == "b" else 16) if m else int(x))
                 elif m and (n in DECIMAL or m.group(2) == "h"):
                     x = str(int(m.group(3), 2 if m.group(2) == "b" else 16))
                 elif m:
