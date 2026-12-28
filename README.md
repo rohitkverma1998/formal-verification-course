@@ -28,6 +28,7 @@ English (India) voice, "Neerja"). Every term is defined and every idea is shown 
    (swapped wires, an inverted mux, a dead source), X propagation with two copies of the design (a bug that plain
    simulation hides), register checks generated from a register map (reset value, write-1-to-clear, address decode),
    full proofs, and a tour of the other apps.
+   ([video](https://youtu.be/1cGIG0bs7TU))
 
 Each lesson also has an interview-style drill, and a **Real interview questions** list: questions people report being
 asked, copied from public pages with a link to each source (and the company, when the page names it), with short
