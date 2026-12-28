@@ -23,6 +23,7 @@ English (India) voice, "Neerja"). Every term is defined and every idea is shown 
 6. **Formal to verify a design.** How verification engineers use formal on a finished block: the FPV plan, end-to-end
    checks that follow one byte, bug hunting (bounded runs and their blind spots, reaching a deep bug), then signoff
    (full proofs with induction and helper facts, a planted-bug check, an assumption audit, exit criteria).
+   ([video](https://youtu.be/-jCXKVSBXi4))
 
 Each lesson also has an interview-style drill, and a **Real interview questions** list: questions people report being
 asked, copied from public pages with a link to each source (and the company, when the page names it), with short
