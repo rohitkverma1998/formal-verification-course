@@ -96,6 +96,20 @@ CASES = [
     ("pktfsm_map",        "pktfsm", ["--k-induction", "--bound", "1"], ["MAP"], None, "L8 SEC 2"),
     ("pktfsm_skip",       "pktfsm", ["--bound", "10"], ["BUG_SKIP"], ["same_eop"], "L8 SEC 3"),
     ("pktfsm_rst",        "pktfsm", ["--bound", "10"], ["BUG_RST"], ["same_busy"], "L8 SEC 3"),
+    # Lesson 9: false positives. jobu has a real bug (a request while busy restarts the job). Each setup
+    # mistake below hides it: the check passes although the design is wrong. -D CHECKS builds the checks.
+    ("jobu_honest",       "jobu",   ["--bound", "10"], ["CHECKS"], ["done_in_4"], "L9 honest run"),
+    ("jobu_bound4",       "jobu",   ["--bound", "4"],  ["CHECKS"], None, "L9 bound too small"),
+    ("jobu_over",         "jobu",   ["--bound", "10"], ["CHECKS", "OVER"], None, "L9 over-constraint"),
+    ("jobu_contra",       "jobu",   ["--bound", "10"], ["CHECKS", "CONTRA"], None, "L9 contradiction"),
+    ("jobu_reset",        "jobu",   ["--bound", "10"], ["CHECKS", "RSTBUG"], None, "L9 reset held"),
+    ("jobu_swap",         "jobu",   ["--bound", "10"], ["CHECKS", "SWAP"], None, "L9 assume for assert"),
+    ("jobu_weak",         "jobu",   ["--bound", "10"], ["CHECKS", "WEAK"], None, "L9 vacuous + tautology"),
+    ("jobu_nochecks",     "jobu",   ["--bound", "10"], [], None, "L9 checks not built"),
+    ("jobu_fixed",        "jobu",   ["--bound", "10"], ["CHECKS", "WEAK", "FIXED"], None, "L9 fixed design"),
+    ("jobu_mut_early",    "jobu",   ["--bound", "10"], ["CHECKS", "WEAK", "FIXED", "MUT_EARLY"], None, "L9 mutation"),
+    ("jobu_mut_stuck",    "jobu",   ["--bound", "10"], ["CHECKS", "WEAK", "FIXED", "MUT_STUCK"], None, "L9 mutation"),
+    ("jobu_mut_wrap",     "jobu",   ["--bound", "10"], ["CHECKS", "WEAK", "FIXED", "MUT_WRAP"], ["cnt_ok", "job_end"], "L9 mutation"),
 ]
 
 # Lesson 8: combinational equivalence with key points, run with the free Yosys tool (OSS CAD Suite).
@@ -168,7 +182,7 @@ EXTRA = {"sacc": ["sacc_gates.v", "sacc_gates_eco.v"]}
 LINE = re.compile(r"^\[(?:\w+_formal\.props\.)?(.+?)\]\s.*?:?\s*(PROVED up to bound \d+|PROVED|REFUTED up to bound \d+|REFUTED|INCONCLUSIVE|ASSUMED|UNSUPPORTED[^\n]*)\s*$")
 
 
-def ebmc(design, opts, defines, prop=None, json_out=None):
+def ebmc(design, opts, defines, prop=None, json_out=None, with_rc=False):
     top = design + "_formal"
     cmd = [EBMC, f"{design}.sv"] + EXTRA.get(design, []) + [f"{design}_props.sv", f"{design}_formal.sv",
            "--top", top, "--reset", f"{top}.rst==1"] + opts
@@ -180,6 +194,8 @@ def ebmc(design, opts, defines, prop=None, json_out=None):
         cmd += ["--json-result", json_out]
     t = time.time()
     p = subprocess.run(cmd, cwd=os.path.join(HERE, design), capture_output=True, text=True, timeout=600)
+    if with_rc:
+        return cmd, p.stdout + p.stderr, time.time() - t, p.returncode
     return cmd, p.stdout + p.stderr, time.time() - t
 
 
@@ -212,7 +228,7 @@ def shortest_trace(name, design, defines, prop):
 
 # Internal wires and data that do not help explain the failure.
 HIDE = {"din", "dout", "mem", "do_push", "do_pop", "nxt", "tags", "w0", "w1", "v", "third_ok", "KEY", "RELOCK", "K0", "K1", "K2", "N"}
-DECIMAL = {"credits", "count", "wr_ptr", "rd_ptr", "fill_tag", "lookup_tag", "tag", "level", "seen", "age", "ahead",
+DECIMAL = {"credits", "count", "cnt", "wr_ptr", "rd_ptr", "fill_tag", "lookup_tag", "tag", "level", "seen", "age", "ahead",
            "tag_a", "tag_b", "a.tag", "b.tag", "addr", "a", "mode", "m_MODE"}
 HEX = {"key"}
 BYTE = {"din", "sum_g", "sum_i", "gold.acc", "gate.acc", "rdata", "wdata", "hw_status", "scratch", "d1", "d2", "in_data_a", "in_data_b", "out_data_a", "out_data_b",
@@ -267,15 +283,19 @@ def main():
     summary, lines = [], []
     for name, design, opts, defines, prop, where in CASES:
         start = len(lines)
-        cmd, text, secs = ebmc(design, opts, defines)
+        cmd, text, secs, rc = ebmc(design, opts, defines, with_rc=True)
         st = statuses(text)
+        if not st and "no properties" in text:           # nothing was built to check: say so plainly
+            st = {"(no properties)": "nothing was checked"}
         if not st and "CONVERSION ERROR" in text:       # the tool refused the source: keep its message
             err = next((l.strip() for l in text.splitlines() if l.startswith("file ")), "CONVERSION ERROR")
             st = {"(does not compile)": err.split(": ", 1)[-1]}
         entry = {"case": name, "scene": where, "command": " ".join(["ebmc"] + cmd[1:]),
-                 "seconds": round(secs, 2), "results": st}
+                 "seconds": round(secs, 2), "results": st, "exit_code": rc}
         lines.append(f"== {name}  ({where}, {secs:.1f} s)\n   {entry['command']}")
         lines += [f"   {k:28} {v}" for k, v in st.items()]
+        if where.startswith("L9"):                      # lesson 9 reads the exit code too
+            lines.append(f"   exit code {rc}")
         props = [prop] if isinstance(prop, str) else (prop or [])
         for pr in props:
             if st.get(pr) != ("PROVED" if is_cover(pr) else "REFUTED"):

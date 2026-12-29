@@ -1,0 +1,8 @@
+done_in_4 fails; shortest counterexample, 6 cycles (0 = reset cycle)
+
+cycle       0      1      2      3      4      5
+rst         1      0      0      0      0      0
+req         1      1      0      0      1      0
+busy        0      0      1      1      1      1
+done        0      0      0      0      0      0
+cnt         7      0      0      1      2      0

@@ -1,0 +1,8 @@
+cnt_ok fails; shortest counterexample, 7 cycles (0 = reset cycle)
+
+cycle       0      1      2      3      4      5      6
+rst         1      0      0      0      0      0      0
+req         0      1      0      1      0      0      0
+busy        0      0      1      1      1      1      1
+done        0      0      0      0      0      1      0
+cnt         2      0      0      1      2      3      4

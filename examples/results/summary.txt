@@ -20,13 +20,13 @@
    WAY[2].way_valid_c           PROVED
    WAY[3].way_valid_c           PROVED
    cache_hit_when_present: shortest counterexample 2 cycles -> results/tcache_bug.trace.txt
-== fifo8_bmc  (L2 S13, 0.2 s)
+== fifo8_bmc  (L2 S13, 0.3 s)
    ebmc fifo8.sv fifo8_props.sv fifo8_formal.sv --top fifo8_formal --reset fifo8_formal.rst==1 --bound 20
    fifo_no_push_when_full       ASSUMED
    full_ptrs_meet               PROVED up to bound 20
    count_max_8                  PROVED up to bound 20
    fill_up_c                    PROVED
-== fifo8_bug  (L2 S13, 0.0 s)
+== fifo8_bug  (L2 S13, 0.1 s)
    ebmc fifo8.sv fifo8_props.sv fifo8_formal.sv --top fifo8_formal --reset fifo8_formal.rst==1 --bound 20 -D BUG
    fifo_no_push_when_full       ASSUMED
    full_ptrs_meet               REFUTED
@@ -286,7 +286,7 @@
    credits_max                  PROVED up to bound 12
    no_overspend                 PROVED up to bound 12
    conserve                     PROVED up to bound 12
-== credit_big40  (L5 shrink, 1.1 s)
+== credit_big40  (L5 shrink, 1.5 s)
    ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 40 -D BIG
    ret_only_if_owed             ASSUMED
    empty_c                      PROVED
@@ -298,7 +298,7 @@
    no_overspend                 PROVED up to bound 40
    conserve                     PROVED up to bound 40
    empty_c: shortest trace 33 cycles -> results/credit_big40.trace.txt
-== sbuf_hunt1  (L6 hunt 1, 0.0 s)
+== sbuf_hunt1  (L6 hunt 1, 0.1 s)
    ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 12 -D BUG_DATA -D BUG_WRAP
    in_hold                      ASSUMED
    ready_gap                    ASSUMED
@@ -315,7 +315,7 @@
    sat_c                        REFUTED up to bound 12
    data_ok: shortest counterexample 3 cycles -> results/sbuf_hunt1.data_ok.trace.txt
    out_hold: shortest counterexample 4 cycles -> results/sbuf_hunt1.out_hold.trace.txt
-== sbuf_hunt2  (L6 hunt 2, 0.2 s)
+== sbuf_hunt2  (L6 hunt 2, 0.3 s)
    ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 20 -D BUG_WRAP
    in_hold                      ASSUMED
    ready_gap                    ASSUMED
@@ -331,7 +331,7 @@
    slow_c                       PROVED
    sat_c                        REFUTED up to bound 20
    slow_c: shortest trace 7 cycles -> results/sbuf_hunt2.trace.txt
-== sbuf_small  (L6 hunt 3, 0.2 s)
+== sbuf_small  (L6 hunt 3, 0.3 s)
    ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 20 -D BUG_WRAP -D SMALL
    in_hold                      ASSUMED
    ready_gap                    ASSUMED
@@ -348,7 +348,7 @@
    sat_c                        PROVED
    seen_sat: shortest counterexample 10 cycles -> results/sbuf_small.seen_sat.trace.txt
    sat_c: shortest trace 9 cycles -> results/sbuf_small.sat_c.trace.txt
-== sbuf_deep  (L6 hunt 3, 42.7 s)
+== sbuf_deep  (L6 hunt 3, 109.2 s)
    ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 260 -D BUG_WRAP
    in_hold                      ASSUMED
    ready_gap                    ASSUMED
@@ -393,7 +393,7 @@
    tracked_c                    PROVED
    slow_c                       INCONCLUSIVE
    sat_c                        INCONCLUSIVE
-== sbuf_ind_k10  (L6 signoff 1, 0.1 s)
+== sbuf_ind_k10  (L6 signoff 1, 0.2 s)
    ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 10
    in_hold                      ASSUMED
    ready_gap                    ASSUMED
@@ -408,7 +408,7 @@
    tracked_c                    PROVED
    slow_c                       PROVED
    sat_c                        INCONCLUSIVE
-== sbuf_ind_k20  (L6 signoff 1, 0.4 s)
+== sbuf_ind_k20  (L6 signoff 1, 0.6 s)
    ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 20
    in_hold                      ASSUMED
    ready_gap                    ASSUMED
@@ -423,7 +423,7 @@
    tracked_c                    PROVED
    slow_c                       PROVED
    sat_c                        INCONCLUSIVE
-== sbuf_ind_k2  (L6 signoff 2, 0.0 s)
+== sbuf_ind_k2  (L6 signoff 2, 0.1 s)
    ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 2 -D STRONG
    in_hold                      ASSUMED
    ready_gap                    ASSUMED
@@ -477,7 +477,7 @@
    sbuf_formal.out_hold_s       PROVED
    sbuf_formal.data_s           PROVED
    sbuf_formal.latency_s        INCONCLUSIVE
-== sbuf_ind_k5  (L6 signoff 2, 0.1 s)
+== sbuf_ind_k5  (L6 signoff 2, 0.2 s)
    ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 5 -D STRONG
    in_hold                      ASSUMED
    ready_gap                    ASSUMED
@@ -495,7 +495,7 @@
    sbuf_formal.out_hold_s       PROVED
    sbuf_formal.data_s           PROVED
    sbuf_formal.latency_s        INCONCLUSIVE
-== sbuf_signoff  (L6 signoff 2, 0.1 s)
+== sbuf_signoff  (L6 signoff 2, 0.2 s)
    ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6 -D STRONG
    in_hold                      ASSUMED
    ready_gap                    ASSUMED
@@ -531,7 +531,7 @@
    sbuf_formal.out_hold_s       REFUTED
    sbuf_formal.data_s           REFUTED
    sbuf_formal.latency_s        REFUTED
-== sbuf_no_gap  (L6 signoff 3, 0.1 s)
+== sbuf_no_gap  (L6 signoff 3, 0.2 s)
    ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6 -D STRONG -D NO_GAP
    in_hold                      ASSUMED
    out_hold                     INCONCLUSIVE
@@ -548,7 +548,7 @@
    sbuf_formal.out_hold_s       PROVED
    sbuf_formal.data_s           PROVED
    sbuf_formal.latency_s        REFUTED
-== sbuf_no_gap_bmc  (L6 signoff 3, 0.1 s)
+== sbuf_no_gap_bmc  (L6 signoff 3, 0.2 s)
    ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 12 -D NO_GAP
    in_hold                      ASSUMED
    out_hold                     PROVED up to bound 12
@@ -563,7 +563,7 @@
    slow_c                       PROVED
    sat_c                        REFUTED up to bound 12
    latency: shortest counterexample 7 cycles -> results/sbuf_no_gap_bmc.trace.txt
-== sbuf_cover_small  (L6 signoff 4, 0.2 s)
+== sbuf_cover_small  (L6 signoff 4, 0.3 s)
    ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 20 -D SMALL
    in_hold                      ASSUMED
    ready_gap                    ASSUMED
@@ -579,7 +579,7 @@
    slow_c                       PROVED
    sat_c                        PROVED
    sat_c: shortest trace 9 cycles -> results/sbuf_cover_small.trace.txt
-== chip_run1  (L7 connectivity 1, 0.0 s)
+== chip_run1  (L7 connectivity 1, 0.1 s)
    ebmc chip.sv chip_props.sv chip_formal.sv --top chip_formal --reset chip_formal.rst==1 --bound 20 -D BUG_SWAP -D BUG_MUX -D BUG_TIE
    timer_irq                    PROVED up to bound 20
    timer_irq_c                  REFUTED up to bound 20
@@ -862,13 +862,127 @@
    long_c                       PROVED
    tail_c                       PROVED
    same_busy: shortest counterexample 1 cycles -> results/pktfsm_rst.trace.txt
+== jobu_honest  (L9 honest run, 0.0 s)
+   ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS
+   done_in_4                    REFUTED
+   cnt_ok                       PROVED up to bound 10
+   start_c                      PROVED
+   done_c                       PROVED
+   req_busy_c                   PROVED
+   exit code 10
+   done_in_4: shortest counterexample 5 cycles -> results/jobu_honest.trace.txt
+== jobu_bound4  (L9 bound too small, 0.0 s)
+   ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 4 -D CHECKS
+   done_in_4                    PROVED up to bound 4
+   cnt_ok                       PROVED up to bound 4
+   start_c                      PROVED
+   done_c                       REFUTED up to bound 4
+   req_busy_c                   PROVED
+   exit code 10
+== jobu_over  (L9 over-constraint, 0.0 s)
+   ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D OVER
+   wait_busy                    ASSUMED
+   done_in_4                    PROVED up to bound 10
+   cnt_ok                       PROVED up to bound 10
+   start_c                      PROVED
+   done_c                       PROVED
+   req_busy_c                   REFUTED up to bound 10
+   exit code 10
+== jobu_contra  (L9 contradiction, 0.0 s)
+   ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D CONTRA
+   wait_busy                    ASSUMED
+   hold_req                     ASSUMED
+   done_in_4                    PROVED up to bound 10
+   cnt_ok                       PROVED up to bound 10
+   start_c                      PROVED
+   done_c                       REFUTED up to bound 10
+   req_busy_c                   REFUTED up to bound 10
+   exit code 10
+== jobu_reset  (L9 reset held, 0.0 s)
+   ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D RSTBUG
+   in_reset                     ASSUMED
+   done_in_4                    PROVED up to bound 10
+   cnt_ok                       PROVED up to bound 10
+   start_c                      REFUTED up to bound 10
+   done_c                       REFUTED up to bound 10
+   req_busy_c                   REFUTED up to bound 10
+   exit code 10
+== jobu_swap  (L9 assume for assert, 0.0 s)
+   ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D SWAP
+   done_in_4                    ASSUMED
+   cnt_ok                       PROVED up to bound 10
+   start_c                      PROVED
+   done_c                       PROVED
+   req_busy_c                   PROVED
+   exit code 0
+== jobu_weak  (L9 vacuous + tautology, 0.0 s)
+   ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D WEAK
+   done_in_4                    REFUTED
+   cnt_ok                       PROVED up to bound 10
+   job_end                      PROVED up to bound 10
+   cnt_max                      PROVED up to bound 10
+   start_c                      PROVED
+   done_c                       PROVED
+   req_busy_c                   PROVED
+   end4_c                       REFUTED up to bound 10
+   exit code 10
+== jobu_nochecks  (L9 checks not built, 0.0 s)
+   ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10
+   (no properties)              nothing was checked
+   exit code 10
+== jobu_fixed  (L9 fixed design, 0.0 s)
+   ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D WEAK -D FIXED
+   done_in_4                    PROVED up to bound 10
+   cnt_ok                       PROVED up to bound 10
+   job_end                      PROVED up to bound 10
+   cnt_max                      PROVED up to bound 10
+   start_c                      PROVED
+   done_c                       PROVED
+   req_busy_c                   PROVED
+   end4_c                       REFUTED up to bound 10
+   exit code 10
+== jobu_mut_early  (L9 mutation, 0.0 s)
+   ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D WEAK -D FIXED -D MUT_EARLY
+   done_in_4                    REFUTED
+   cnt_ok                       PROVED up to bound 10
+   job_end                      PROVED up to bound 10
+   cnt_max                      PROVED up to bound 10
+   start_c                      PROVED
+   done_c                       PROVED
+   req_busy_c                   PROVED
+   end4_c                       REFUTED up to bound 10
+   exit code 10
+== jobu_mut_stuck  (L9 mutation, 0.0 s)
+   ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D WEAK -D FIXED -D MUT_STUCK
+   done_in_4                    REFUTED
+   cnt_ok                       PROVED up to bound 10
+   job_end                      PROVED up to bound 10
+   cnt_max                      PROVED up to bound 10
+   start_c                      PROVED
+   done_c                       REFUTED up to bound 10
+   req_busy_c                   PROVED
+   end4_c                       REFUTED up to bound 10
+   exit code 10
+== jobu_mut_wrap  (L9 mutation, 0.0 s)
+   ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D WEAK -D FIXED -D MUT_WRAP
+   done_in_4                    PROVED up to bound 10
+   cnt_ok                       REFUTED
+   job_end                      REFUTED
+   cnt_max                      PROVED up to bound 10
+   start_c                      PROVED
+   done_c                       PROVED
+   req_busy_c                   PROVED
+   end4_c                       PROVED
+   exit code 10
+   cnt_ok: shortest counterexample 6 cycles -> results/jobu_mut_wrap.cnt_ok.trace.txt
+   job_end: shortest counterexample 6 cycles -> results/jobu_mut_wrap.job_end.trace.txt
 == fev_plain  (L8 run 1, 0.0 s)
    yosys equivalence: sacc.sv (gold) vs sacc_gates.v (gate)
    matched by name: sum, rst, full, en, din, clk, acc
    compare points: 17
    after cone proofs (equiv_simple): 17 proven, 0 unproven
    after induction (equiv_induct):   17 proven, 0 unproven
-== fev_eco  (L8 run 2, 0.0 s)
+== fev_eco  (L8 run 2, 0.1 s)
    yosys equivalence: sacc.sv (gold) vs sacc_gates_eco.v (gate)
    matched by name: sum, rst, full, en, din, clk, acc
    compare points: 17

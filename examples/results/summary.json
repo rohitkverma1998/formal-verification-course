@@ -10,26 +10,28 @@
    "WAY[1].way_valid_c": "INCONCLUSIVE",
    "WAY[2].way_valid_c": "INCONCLUSIVE",
    "WAY[3].way_valid_c": "INCONCLUSIVE"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "tcache_covers",
   "scene": "L1 S16",
   "command": "ebmc tcache.sv tcache_props.sv tcache_formal.sv --top tcache_formal --reset tcache_formal.rst==1 --bound 10",
-  "seconds": 0.03,
+  "seconds": 0.05,
   "results": {
    "cache_hit_when_present": "PROVED up to bound 10",
    "WAY[0].way_valid_c": "PROVED",
    "WAY[1].way_valid_c": "PROVED",
    "WAY[2].way_valid_c": "PROVED",
    "WAY[3].way_valid_c": "PROVED"
-  }
+  },
+  "exit_code": 0
  },
  {
   "case": "tcache_bug",
   "scene": "L1 S15",
   "command": "ebmc tcache.sv tcache_props.sv tcache_formal.sv --top tcache_formal --reset tcache_formal.rst==1 --bound 10 -D BUG",
-  "seconds": 0.02,
+  "seconds": 0.03,
   "results": {
    "cache_hit_when_present": "REFUTED",
    "WAY[0].way_valid_c": "PROVED",
@@ -37,6 +39,7 @@
    "WAY[2].way_valid_c": "PROVED",
    "WAY[3].way_valid_c": "PROVED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "cache_hit_when_present": 2
   }
@@ -45,25 +48,27 @@
   "case": "fifo8_bmc",
   "scene": "L2 S13",
   "command": "ebmc fifo8.sv fifo8_props.sv fifo8_formal.sv --top fifo8_formal --reset fifo8_formal.rst==1 --bound 20",
-  "seconds": 0.25,
+  "seconds": 0.33,
   "results": {
    "fifo_no_push_when_full": "ASSUMED",
    "full_ptrs_meet": "PROVED up to bound 20",
    "count_max_8": "PROVED up to bound 20",
    "fill_up_c": "PROVED"
-  }
+  },
+  "exit_code": 0
  },
  {
   "case": "fifo8_bug",
   "scene": "L2 S13",
   "command": "ebmc fifo8.sv fifo8_props.sv fifo8_formal.sv --top fifo8_formal --reset fifo8_formal.rst==1 --bound 20 -D BUG",
-  "seconds": 0.04,
+  "seconds": 0.08,
   "results": {
    "fifo_no_push_when_full": "ASSUMED",
    "full_ptrs_meet": "REFUTED",
    "count_max_8": "PROVED up to bound 20",
    "fill_up_c": "PROVED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "full_ptrs_meet": 11
   }
@@ -78,7 +83,8 @@
    "full_ptrs_meet": "INCONCLUSIVE",
    "count_max_8": "PROVED",
    "fill_up_c": "INCONCLUSIVE"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "fifo8_helper",
@@ -91,7 +97,8 @@
    "count_max_8": "PROVED",
    "full_ptrs_meet_strong": "PROVED",
    "fill_up_c": "INCONCLUSIVE"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "arb2_bmc",
@@ -107,13 +114,14 @@
    "gnt0_c": "PROVED",
    "gnt1_c": "PROVED",
    "tie_c": "PROVED"
-  }
+  },
+  "exit_code": 0
  },
  {
   "case": "arb2_induction",
   "scene": "L3 S18",
   "command": "ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --k-induction --bound 2",
-  "seconds": 0.0,
+  "seconds": 0.01,
   "results": {
    "arb_gnt_onehot": "PROVED",
    "gnt0_next_cycle": "UNSUPPORTED: unsupported by k-induction",
@@ -123,7 +131,8 @@
    "gnt0_c": "PROVED",
    "gnt1_c": "PROVED",
    "tie_c": "PROVED"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "arb2_defaults",
@@ -141,7 +150,8 @@
    "gnt0_c": "PROVED",
    "gnt1_c": "PROVED",
    "tie_c": "PROVED"
-  }
+  },
+  "exit_code": 0
  },
  {
   "case": "arb2_same_cycle",
@@ -158,6 +168,7 @@
    "gnt1_c": "PROVED",
    "tie_c": "PROVED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "gnt0_same_cycle": 1
   }
@@ -178,6 +189,7 @@
    "gnt1_c": "PROVED",
    "tie_c": "PROVED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "gnt0_no_disable": 1
   }
@@ -186,7 +198,7 @@
   "case": "arb2_plan",
   "scene": "L3 S18",
   "command": "ebmc arb2.sv arb2_props.sv arb2_formal.sv --top arb2_formal --reset arb2_formal.rst==1 --bound 20 -D PLAN",
-  "seconds": 0.02,
+  "seconds": 0.03,
   "results": {
    "arb_gnt_onehot": "PROVED up to bound 20",
    "gnt0_next_cycle": "PROVED up to bound 20",
@@ -210,6 +222,7 @@
    "plan_both_ask_c": "PROVED",
    "plan_0_then_1_c": "PROVED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "REQ[0].plan_2_gnt_needs_req": 3,
    "REQ[0].plan_3_within_4": 6
@@ -219,10 +232,11 @@
   "case": "dly_var_delay",
   "scene": "L3 S16",
   "command": "ebmc dly.sv dly_props.sv dly_formal.sv --top dly_formal --reset dly_formal.rst==1 --bound 10 -D VAR_DELAY",
-  "seconds": 0.0,
+  "seconds": 0.01,
   "results": {
    "(does not compile)": "expected constant expression, but got `dly_formal.props.delay'"
-  }
+  },
+  "exit_code": 2
  },
  {
   "case": "dly_generate",
@@ -235,7 +249,8 @@
    "DEL[1].good_delay": "PROVED up to bound 10",
    "DEL[2].good_delay": "PROVED up to bound 10",
    "DEL[3].good_delay": "PROVED up to bound 10"
-  }
+  },
+  "exit_code": 0
  },
  {
   "case": "dly_bug",
@@ -249,6 +264,7 @@
    "DEL[2].good_delay": "REFUTED",
    "DEL[3].good_delay": "REFUTED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "DEL[1].good_delay": 2
   }
@@ -257,7 +273,7 @@
   "case": "unlock_run1",
   "scene": "L4 run 1",
   "command": "ebmc unlock.sv unlock_props.sv unlock_formal.sv --top unlock_formal --reset unlock_formal.rst==1 --bound 10 -D TYPO -D LOOSE -D NO_TM_ASSUME",
-  "seconds": 0.01,
+  "seconds": 0.02,
   "results": {
    "cmd_legal": "ASSUMED",
    "locked_c": "PROVED",
@@ -270,6 +286,7 @@
    "only_w1": "REFUTED",
    "only_w2": "REFUTED"
   },
+  "exit_code": 10,
   "shortest_cover_trace_cycles": {
    "unlocked_c": 2
   },
@@ -281,7 +298,7 @@
   "case": "unlock_run2",
   "scene": "L4 run 2",
   "command": "ebmc unlock.sv unlock_props.sv unlock_formal.sv --top unlock_formal --reset unlock_formal.rst==1 --bound 10 -D TYPO -D LOOSE",
-  "seconds": 0.01,
+  "seconds": 0.02,
   "results": {
    "cmd_legal": "ASSUMED",
    "no_test_mode": "ASSUMED",
@@ -295,6 +312,7 @@
    "only_w1": "REFUTED",
    "only_w2": "REFUTED"
   },
+  "exit_code": 10,
   "shortest_cover_trace_cycles": {
    "unlocked_c": 4
   },
@@ -306,7 +324,7 @@
   "case": "unlock_run3",
   "scene": "L4 run 3",
   "command": "ebmc unlock.sv unlock_props.sv unlock_formal.sv --top unlock_formal --reset unlock_formal.rst==1 --bound 10 -D LOOSE",
-  "seconds": 0.01,
+  "seconds": 0.02,
   "results": {
    "cmd_legal": "ASSUMED",
    "no_test_mode": "ASSUMED",
@@ -320,6 +338,7 @@
    "only_w1": "PROVED up to bound 10",
    "only_w2": "REFUTED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "only_w2": 4
   }
@@ -328,7 +347,7 @@
   "case": "unlock_run4",
   "scene": "L4 run 4",
   "command": "ebmc unlock.sv unlock_props.sv unlock_formal.sv --top unlock_formal --reset unlock_formal.rst==1 --bound 10",
-  "seconds": 0.01,
+  "seconds": 0.02,
   "results": {
    "cmd_legal": "ASSUMED",
    "no_test_mode": "ASSUMED",
@@ -342,6 +361,7 @@
    "only_w1": "PROVED up to bound 10",
    "only_w2": "PROVED up to bound 10"
   },
+  "exit_code": 0,
   "shortest_cover_trace_cycles": {
    "unlocked_c": 4,
    "relock_c": 6
@@ -364,7 +384,8 @@
    "only_w0": "PROVED",
    "only_w1": "PROVED",
    "only_w2": "PROVED"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "credit_run1",
@@ -381,6 +402,7 @@
    "no_overspend": "PROVED up to bound 12",
    "conserve": "REFUTED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "credits_max": 2
   }
@@ -389,7 +411,7 @@
   "case": "credit_run2",
   "scene": "L5 run 2",
   "command": "ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 12 -D BUG",
-  "seconds": 0.03,
+  "seconds": 0.04,
   "results": {
    "ret_only_if_owed": "ASSUMED",
    "empty_c": "PROVED",
@@ -401,6 +423,7 @@
    "no_overspend": "PROVED up to bound 12",
    "conserve": "REFUTED"
   },
+  "exit_code": 10,
   "shortest_cover_trace_cycles": {
    "empty_c": 5
   },
@@ -412,7 +435,7 @@
   "case": "credit_over",
   "scene": "L5 over-constrained",
   "command": "ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 12 -D BUG -D OVER",
-  "seconds": 0.02,
+  "seconds": 0.03,
   "results": {
    "ret_only_if_owed": "ASSUMED",
    "no_same_cycle": "ASSUMED",
@@ -424,13 +447,14 @@
    "credits_max": "PROVED up to bound 12",
    "no_overspend": "PROVED up to bound 12",
    "conserve": "PROVED up to bound 12"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "credit_fixed",
   "scene": "L5 run 3",
   "command": "ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 12",
-  "seconds": 0.02,
+  "seconds": 0.03,
   "results": {
    "ret_only_if_owed": "ASSUMED",
    "empty_c": "PROVED",
@@ -442,6 +466,7 @@
    "no_overspend": "PROVED up to bound 12",
    "conserve": "PROVED up to bound 12"
   },
+  "exit_code": 10,
   "shortest_cover_trace_cycles": {
    "stream6_c": 6,
    "refill_c": 9
@@ -462,13 +487,14 @@
    "credits_max": "INCONCLUSIVE",
    "no_overspend": "PROVED",
    "conserve": "PROVED"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "credit_big12",
   "scene": "L5 shrink",
   "command": "ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 12 -D BIG",
-  "seconds": 0.03,
+  "seconds": 0.04,
   "results": {
    "ret_only_if_owed": "ASSUMED",
    "empty_c": "REFUTED up to bound 12",
@@ -479,13 +505,14 @@
    "credits_max": "PROVED up to bound 12",
    "no_overspend": "PROVED up to bound 12",
    "conserve": "PROVED up to bound 12"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "credit_big40",
   "scene": "L5 shrink",
   "command": "ebmc credit.sv credit_props.sv credit_formal.sv --top credit_formal --reset credit_formal.rst==1 --bound 40 -D BIG",
-  "seconds": 1.07,
+  "seconds": 1.47,
   "results": {
    "ret_only_if_owed": "ASSUMED",
    "empty_c": "PROVED",
@@ -497,6 +524,7 @@
    "no_overspend": "PROVED up to bound 40",
    "conserve": "PROVED up to bound 40"
   },
+  "exit_code": 10,
   "shortest_cover_trace_cycles": {
    "empty_c": 33
   }
@@ -505,7 +533,7 @@
   "case": "sbuf_hunt1",
   "scene": "L6 hunt 1",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 12 -D BUG_DATA -D BUG_WRAP",
-  "seconds": 0.04,
+  "seconds": 0.07,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -521,6 +549,7 @@
    "slow_c": "PROVED",
    "sat_c": "REFUTED up to bound 12"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "data_ok": 3,
    "out_hold": 4
@@ -530,7 +559,7 @@
   "case": "sbuf_hunt2",
   "scene": "L6 hunt 2",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 20 -D BUG_WRAP",
-  "seconds": 0.2,
+  "seconds": 0.28,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -546,6 +575,7 @@
    "slow_c": "PROVED",
    "sat_c": "REFUTED up to bound 20"
   },
+  "exit_code": 10,
   "shortest_cover_trace_cycles": {
    "slow_c": 7
   }
@@ -554,7 +584,7 @@
   "case": "sbuf_small",
   "scene": "L6 hunt 3",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 20 -D BUG_WRAP -D SMALL",
-  "seconds": 0.21,
+  "seconds": 0.26,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -570,6 +600,7 @@
    "slow_c": "PROVED",
    "sat_c": "PROVED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "seen_sat": 10
   },
@@ -581,7 +612,7 @@
   "case": "sbuf_deep",
   "scene": "L6 hunt 3",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 260 -D BUG_WRAP",
-  "seconds": 42.67,
+  "seconds": 109.25,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -596,13 +627,14 @@
    "tracked_c": "PROVED",
    "slow_c": "PROVED",
    "sat_c": "PROVED"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "sbuf_wrap_ind",
   "scene": "L6 hunt 3",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6 -D BUG_WRAP",
-  "seconds": 0.08,
+  "seconds": 0.12,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -617,13 +649,14 @@
    "tracked_c": "PROVED",
    "slow_c": "INCONCLUSIVE",
    "sat_c": "INCONCLUSIVE"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "sbuf_ind_plain",
   "scene": "L6 signoff 1",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6",
-  "seconds": 0.08,
+  "seconds": 0.11,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -638,13 +671,14 @@
    "tracked_c": "PROVED",
    "slow_c": "INCONCLUSIVE",
    "sat_c": "INCONCLUSIVE"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "sbuf_ind_k10",
   "scene": "L6 signoff 1",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 10",
-  "seconds": 0.15,
+  "seconds": 0.22,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -659,13 +693,14 @@
    "tracked_c": "PROVED",
    "slow_c": "PROVED",
    "sat_c": "INCONCLUSIVE"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "sbuf_ind_k20",
   "scene": "L6 signoff 1",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 20",
-  "seconds": 0.36,
+  "seconds": 0.63,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -680,13 +715,14 @@
    "tracked_c": "PROVED",
    "slow_c": "PROVED",
    "sat_c": "INCONCLUSIVE"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "sbuf_ind_k2",
   "scene": "L6 signoff 2",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 2 -D STRONG",
-  "seconds": 0.05,
+  "seconds": 0.07,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -704,13 +740,14 @@
    "sbuf_formal.out_hold_s": "PROVED",
    "sbuf_formal.data_s": "PROVED",
    "sbuf_formal.latency_s": "INCONCLUSIVE"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "sbuf_ind_k3",
   "scene": "L6 signoff 2",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 3 -D STRONG",
-  "seconds": 0.06,
+  "seconds": 0.09,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -728,13 +765,14 @@
    "sbuf_formal.out_hold_s": "PROVED",
    "sbuf_formal.data_s": "PROVED",
    "sbuf_formal.latency_s": "INCONCLUSIVE"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "sbuf_ind_k4",
   "scene": "L6 signoff 2",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 4 -D STRONG",
-  "seconds": 0.08,
+  "seconds": 0.12,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -752,13 +790,14 @@
    "sbuf_formal.out_hold_s": "PROVED",
    "sbuf_formal.data_s": "PROVED",
    "sbuf_formal.latency_s": "INCONCLUSIVE"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "sbuf_ind_k5",
   "scene": "L6 signoff 2",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 5 -D STRONG",
-  "seconds": 0.1,
+  "seconds": 0.15,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -776,13 +815,14 @@
    "sbuf_formal.out_hold_s": "PROVED",
    "sbuf_formal.data_s": "PROVED",
    "sbuf_formal.latency_s": "INCONCLUSIVE"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "sbuf_signoff",
   "scene": "L6 signoff 2",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6 -D STRONG",
-  "seconds": 0.13,
+  "seconds": 0.19,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -800,13 +840,14 @@
    "sbuf_formal.out_hold_s": "PROVED",
    "sbuf_formal.data_s": "PROVED",
    "sbuf_formal.latency_s": "PROVED"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "sbuf_mutant",
   "scene": "L6 signoff 3",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6 -D STRONG -D BUG_DATA",
-  "seconds": 0.07,
+  "seconds": 0.12,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -824,13 +865,14 @@
    "sbuf_formal.out_hold_s": "REFUTED",
    "sbuf_formal.data_s": "REFUTED",
    "sbuf_formal.latency_s": "REFUTED"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "sbuf_no_gap",
   "scene": "L6 signoff 3",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --k-induction --bound 6 -D STRONG -D NO_GAP",
-  "seconds": 0.11,
+  "seconds": 0.17,
   "results": {
    "in_hold": "ASSUMED",
    "out_hold": "INCONCLUSIVE",
@@ -847,13 +889,14 @@
    "sbuf_formal.out_hold_s": "PROVED",
    "sbuf_formal.data_s": "PROVED",
    "sbuf_formal.latency_s": "REFUTED"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "sbuf_no_gap_bmc",
   "scene": "L6 signoff 3",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 12 -D NO_GAP",
-  "seconds": 0.11,
+  "seconds": 0.15,
   "results": {
    "in_hold": "ASSUMED",
    "out_hold": "PROVED up to bound 12",
@@ -868,6 +911,7 @@
    "slow_c": "PROVED",
    "sat_c": "REFUTED up to bound 12"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "latency": 7
   }
@@ -876,7 +920,7 @@
   "case": "sbuf_cover_small",
   "scene": "L6 signoff 4",
   "command": "ebmc sbuf.sv sbuf_props.sv sbuf_formal.sv --top sbuf_formal --reset sbuf_formal.rst==1 --bound 20 -D SMALL",
-  "seconds": 0.19,
+  "seconds": 0.31,
   "results": {
    "in_hold": "ASSUMED",
    "ready_gap": "ASSUMED",
@@ -892,6 +936,7 @@
    "slow_c": "PROVED",
    "sat_c": "PROVED"
   },
+  "exit_code": 0,
   "shortest_cover_trace_cycles": {
    "sat_c": 9
   }
@@ -900,7 +945,7 @@
   "case": "chip_run1",
   "scene": "L7 connectivity 1",
   "command": "ebmc chip.sv chip_props.sv chip_formal.sv --top chip_formal --reset chip_formal.rst==1 --bound 20 -D BUG_SWAP -D BUG_MUX -D BUG_TIE",
-  "seconds": 0.03,
+  "seconds": 0.06,
   "results": {
    "timer_irq": "PROVED up to bound 20",
    "timer_irq_c": "REFUTED up to bound 20",
@@ -916,6 +961,7 @@
    "irq_out": "PROVED up to bound 20",
    "irq_out_c": "PROVED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "uart_irq": 1,
    "pad_tdo": 1
@@ -925,7 +971,7 @@
   "case": "chip_run2",
   "scene": "L7 connectivity 2",
   "command": "ebmc chip.sv chip_props.sv chip_formal.sv --top chip_formal --reset chip_formal.rst==1 --bound 20 -D BUG_TIE",
-  "seconds": 0.02,
+  "seconds": 0.03,
   "results": {
    "timer_irq": "PROVED up to bound 20",
    "timer_irq_c": "REFUTED up to bound 20",
@@ -940,7 +986,8 @@
    "pad_tdo_c": "PROVED",
    "irq_out": "PROVED up to bound 20",
    "irq_out_c": "PROVED"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "chip_dead",
@@ -961,13 +1008,14 @@
    "pad_tdo_c": "INCONCLUSIVE",
    "irq_out": "PROVED",
    "irq_out_c": "PROVED"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "chip_fixed",
   "scene": "L7 connectivity 3",
   "command": "ebmc chip.sv chip_props.sv chip_formal.sv --top chip_formal --reset chip_formal.rst==1 --bound 20",
-  "seconds": 0.03,
+  "seconds": 0.04,
   "results": {
    "timer_irq": "PROVED up to bound 20",
    "timer_irq_c": "PROVED",
@@ -983,6 +1031,7 @@
    "irq_out": "PROVED up to bound 20",
    "irq_out_c": "PROVED"
   },
+  "exit_code": 0,
   "shortest_cover_trace_cycles": {
    "timer_irq_c": 8
   }
@@ -1006,7 +1055,8 @@
    "pad_tdo_c": "INCONCLUSIVE",
    "irq_out": "PROVED",
    "irq_out_c": "PROVED"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "xpipe_bugs",
@@ -1023,6 +1073,7 @@
    "byte_out_c": "PROVED",
    "err_c": "PROVED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "err_known": 2,
    "tag_known": 1
@@ -1032,7 +1083,7 @@
   "case": "xpipe_no_same",
   "scene": "L7 X setup",
   "command": "ebmc xpipe.sv xpipe_props.sv xpipe_formal.sv --top xpipe_formal --reset xpipe_formal.rst==1 --bound 10 -D NO_SAME_BYTE",
-  "seconds": 0.01,
+  "seconds": 0.02,
   "results": {
    "valid_known": "PROVED up to bound 10",
    "data_known": "REFUTED",
@@ -1042,6 +1093,7 @@
    "byte_out_c": "PROVED",
    "err_c": "PROVED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "data_known": 3
   }
@@ -1061,6 +1113,7 @@
    "byte_out_c": "PROVED",
    "err_c": "PROVED"
   },
+  "exit_code": 0,
   "shortest_cover_trace_cycles": {
    "x_inside_c": 1
   }
@@ -1069,7 +1122,7 @@
   "case": "xpipe_full",
   "scene": "L7 X 2",
   "command": "ebmc xpipe.sv xpipe_props.sv xpipe_formal.sv --top xpipe_formal --reset xpipe_formal.rst==1 --k-induction --bound 3",
-  "seconds": 0.01,
+  "seconds": 0.02,
   "results": {
    "same_byte": "ASSUMED",
    "valid_known": "PROVED",
@@ -1079,13 +1132,14 @@
    "x_inside_c": "PROVED",
    "byte_out_c": "PROVED",
    "err_c": "PROVED"
-  }
+  },
+  "exit_code": 0
  },
  {
   "case": "regs_run1",
   "scene": "L7 registers 1",
   "command": "ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --bound 8 -D BUG_W1C -D BUG_DECODE -D BUG_RESET",
-  "seconds": 0.02,
+  "seconds": 0.03,
   "results": {
    "hw_EN": "REFUTED",
    "hw_MODE": "REFUTED",
@@ -1098,7 +1152,8 @@
    "wr_SCRATCH_c": "PROVED",
    "rd_unmapped": "REFUTED",
    "EVT_set_c": "PROVED"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "regs_reset",
@@ -1118,6 +1173,7 @@
    "rd_unmapped": "PROVED up to bound 8",
    "EVT_set_c": "PROVED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "rd_SCRATCH": 1
   }
@@ -1140,6 +1196,7 @@
    "rd_unmapped": "PROVED up to bound 8",
    "EVT_set_c": "PROVED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "rd_IRQ": 2
   }
@@ -1148,7 +1205,7 @@
   "case": "regs_decode",
   "scene": "L7 registers 1",
   "command": "ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --bound 8 -D BUG_DECODE",
-  "seconds": 0.02,
+  "seconds": 0.03,
   "results": {
    "hw_EN": "REFUTED",
    "hw_MODE": "REFUTED",
@@ -1162,6 +1219,7 @@
    "rd_unmapped": "REFUTED",
    "EVT_set_c": "PROVED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "hw_EN": 2
   }
@@ -1170,7 +1228,7 @@
   "case": "regs_fixed",
   "scene": "L7 registers 2",
   "command": "ebmc regs.sv regs_props.sv regs_formal.sv --top regs_formal --reset regs_formal.rst==1 --bound 8",
-  "seconds": 0.03,
+  "seconds": 0.04,
   "results": {
    "hw_EN": "PROVED up to bound 8",
    "hw_MODE": "PROVED up to bound 8",
@@ -1183,7 +1241,8 @@
    "wr_SCRATCH_c": "PROVED",
    "rd_unmapped": "PROVED up to bound 8",
    "EVT_set_c": "PROVED"
-  }
+  },
+  "exit_code": 0
  },
  {
   "case": "regs_ind",
@@ -1202,7 +1261,8 @@
    "wr_SCRATCH_c": "PROVED",
    "rd_unmapped": "PROVED",
    "EVT_set_c": "INCONCLUSIVE"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "regs_full",
@@ -1221,27 +1281,30 @@
    "wr_SCRATCH_c": "PROVED",
    "rd_unmapped": "PROVED",
    "EVT_set_c": "INCONCLUSIVE"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "sacc_seq",
   "scene": "L8 gates vs RTL",
   "command": "ebmc sacc.sv sacc_gates.v sacc_gates_eco.v sacc_props.sv sacc_formal.sv --top sacc_formal --reset sacc_formal.rst==1 --bound 6",
-  "seconds": 0.02,
+  "seconds": 0.03,
   "results": {
    "same_sum": "PROVED up to bound 6",
    "same_full": "PROVED up to bound 6"
-  }
+  },
+  "exit_code": 0
  },
  {
   "case": "sacc_seq_eco",
   "scene": "L8 bad ECO",
   "command": "ebmc sacc.sv sacc_gates.v sacc_gates_eco.v sacc_props.sv sacc_formal.sv --top sacc_formal --reset sacc_formal.rst==1 --bound 6 -D ECO",
-  "seconds": 0.01,
+  "seconds": 0.02,
   "results": {
    "same_sum": "REFUTED",
    "same_full": "REFUTED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "same_sum": 3
   }
@@ -1254,7 +1317,8 @@
   "results": {
    "same_sum": "PROVED",
    "same_full": "INCONCLUSIVE"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "sacc_seq_map",
@@ -1264,7 +1328,8 @@
   "results": {
    "same_sum": "PROVED",
    "same_full": "PROVED"
-  }
+  },
+  "exit_code": 0
  },
  {
   "case": "pktfsm_bmc",
@@ -1279,6 +1344,7 @@
    "long_c": "PROVED",
    "tail_c": "PROVED"
   },
+  "exit_code": 0,
   "shortest_cover_trace_cycles": {
    "long_c": 4
   }
@@ -1295,7 +1361,8 @@
    "head_c": "INCONCLUSIVE",
    "long_c": "UNSUPPORTED: unsupported by k-induction",
    "tail_c": "INCONCLUSIVE"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "pktfsm_ind4",
@@ -1309,7 +1376,8 @@
    "head_c": "PROVED",
    "long_c": "UNSUPPORTED: unsupported by k-induction",
    "tail_c": "PROVED"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "pktfsm_map",
@@ -1323,7 +1391,8 @@
    "head_c": "INCONCLUSIVE",
    "long_c": "UNSUPPORTED: unsupported by k-induction",
    "tail_c": "INCONCLUSIVE"
-  }
+  },
+  "exit_code": 10
  },
  {
   "case": "pktfsm_skip",
@@ -1338,6 +1407,7 @@
    "long_c": "PROVED",
    "tail_c": "PROVED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "same_eop": 4
   }
@@ -1355,15 +1425,206 @@
    "long_c": "PROVED",
    "tail_c": "PROVED"
   },
+  "exit_code": 10,
   "shortest_counterexample_cycles": {
    "same_busy": 1
+  }
+ },
+ {
+  "case": "jobu_honest",
+  "scene": "L9 honest run",
+  "command": "ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS",
+  "seconds": 0.01,
+  "results": {
+   "done_in_4": "REFUTED",
+   "cnt_ok": "PROVED up to bound 10",
+   "start_c": "PROVED",
+   "done_c": "PROVED",
+   "req_busy_c": "PROVED"
+  },
+  "exit_code": 10,
+  "shortest_counterexample_cycles": {
+   "done_in_4": 5
+  }
+ },
+ {
+  "case": "jobu_bound4",
+  "scene": "L9 bound too small",
+  "command": "ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 4 -D CHECKS",
+  "seconds": 0.0,
+  "results": {
+   "done_in_4": "PROVED up to bound 4",
+   "cnt_ok": "PROVED up to bound 4",
+   "start_c": "PROVED",
+   "done_c": "REFUTED up to bound 4",
+   "req_busy_c": "PROVED"
+  },
+  "exit_code": 10
+ },
+ {
+  "case": "jobu_over",
+  "scene": "L9 over-constraint",
+  "command": "ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D OVER",
+  "seconds": 0.01,
+  "results": {
+   "wait_busy": "ASSUMED",
+   "done_in_4": "PROVED up to bound 10",
+   "cnt_ok": "PROVED up to bound 10",
+   "start_c": "PROVED",
+   "done_c": "PROVED",
+   "req_busy_c": "REFUTED up to bound 10"
+  },
+  "exit_code": 10
+ },
+ {
+  "case": "jobu_contra",
+  "scene": "L9 contradiction",
+  "command": "ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D CONTRA",
+  "seconds": 0.01,
+  "results": {
+   "wait_busy": "ASSUMED",
+   "hold_req": "ASSUMED",
+   "done_in_4": "PROVED up to bound 10",
+   "cnt_ok": "PROVED up to bound 10",
+   "start_c": "PROVED",
+   "done_c": "REFUTED up to bound 10",
+   "req_busy_c": "REFUTED up to bound 10"
+  },
+  "exit_code": 10
+ },
+ {
+  "case": "jobu_reset",
+  "scene": "L9 reset held",
+  "command": "ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D RSTBUG",
+  "seconds": 0.01,
+  "results": {
+   "in_reset": "ASSUMED",
+   "done_in_4": "PROVED up to bound 10",
+   "cnt_ok": "PROVED up to bound 10",
+   "start_c": "REFUTED up to bound 10",
+   "done_c": "REFUTED up to bound 10",
+   "req_busy_c": "REFUTED up to bound 10"
+  },
+  "exit_code": 10
+ },
+ {
+  "case": "jobu_swap",
+  "scene": "L9 assume for assert",
+  "command": "ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D SWAP",
+  "seconds": 0.01,
+  "results": {
+   "done_in_4": "ASSUMED",
+   "cnt_ok": "PROVED up to bound 10",
+   "start_c": "PROVED",
+   "done_c": "PROVED",
+   "req_busy_c": "PROVED"
+  },
+  "exit_code": 0
+ },
+ {
+  "case": "jobu_weak",
+  "scene": "L9 vacuous + tautology",
+  "command": "ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D WEAK",
+  "seconds": 0.01,
+  "results": {
+   "done_in_4": "REFUTED",
+   "cnt_ok": "PROVED up to bound 10",
+   "job_end": "PROVED up to bound 10",
+   "cnt_max": "PROVED up to bound 10",
+   "start_c": "PROVED",
+   "done_c": "PROVED",
+   "req_busy_c": "PROVED",
+   "end4_c": "REFUTED up to bound 10"
+  },
+  "exit_code": 10
+ },
+ {
+  "case": "jobu_nochecks",
+  "scene": "L9 checks not built",
+  "command": "ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10",
+  "seconds": 0.01,
+  "results": {
+   "(no properties)": "nothing was checked"
+  },
+  "exit_code": 10
+ },
+ {
+  "case": "jobu_fixed",
+  "scene": "L9 fixed design",
+  "command": "ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D WEAK -D FIXED",
+  "seconds": 0.01,
+  "results": {
+   "done_in_4": "PROVED up to bound 10",
+   "cnt_ok": "PROVED up to bound 10",
+   "job_end": "PROVED up to bound 10",
+   "cnt_max": "PROVED up to bound 10",
+   "start_c": "PROVED",
+   "done_c": "PROVED",
+   "req_busy_c": "PROVED",
+   "end4_c": "REFUTED up to bound 10"
+  },
+  "exit_code": 10
+ },
+ {
+  "case": "jobu_mut_early",
+  "scene": "L9 mutation",
+  "command": "ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D WEAK -D FIXED -D MUT_EARLY",
+  "seconds": 0.01,
+  "results": {
+   "done_in_4": "REFUTED",
+   "cnt_ok": "PROVED up to bound 10",
+   "job_end": "PROVED up to bound 10",
+   "cnt_max": "PROVED up to bound 10",
+   "start_c": "PROVED",
+   "done_c": "PROVED",
+   "req_busy_c": "PROVED",
+   "end4_c": "REFUTED up to bound 10"
+  },
+  "exit_code": 10
+ },
+ {
+  "case": "jobu_mut_stuck",
+  "scene": "L9 mutation",
+  "command": "ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D WEAK -D FIXED -D MUT_STUCK",
+  "seconds": 0.01,
+  "results": {
+   "done_in_4": "REFUTED",
+   "cnt_ok": "PROVED up to bound 10",
+   "job_end": "PROVED up to bound 10",
+   "cnt_max": "PROVED up to bound 10",
+   "start_c": "PROVED",
+   "done_c": "REFUTED up to bound 10",
+   "req_busy_c": "PROVED",
+   "end4_c": "REFUTED up to bound 10"
+  },
+  "exit_code": 10
+ },
+ {
+  "case": "jobu_mut_wrap",
+  "scene": "L9 mutation",
+  "command": "ebmc jobu.sv jobu_props.sv jobu_formal.sv --top jobu_formal --reset jobu_formal.rst==1 --bound 10 -D CHECKS -D WEAK -D FIXED -D MUT_WRAP",
+  "seconds": 0.01,
+  "results": {
+   "done_in_4": "PROVED up to bound 10",
+   "cnt_ok": "REFUTED",
+   "job_end": "REFUTED",
+   "cnt_max": "PROVED up to bound 10",
+   "start_c": "PROVED",
+   "done_c": "PROVED",
+   "req_busy_c": "PROVED",
+   "end4_c": "PROVED"
+  },
+  "exit_code": 10,
+  "shortest_counterexample_cycles": {
+   "cnt_ok": 6,
+   "job_end": 6
   }
  },
  {
   "case": "fev_plain",
   "scene": "L8 run 1",
   "command": "yosys -p \"read_verilog sacc.sv; prep -top sacc; rename sacc gold; design -stash gold; read_verilog sacc_gates.v; prep -top sacc_gates; rename sacc_gates gate; design -stash gate; design -copy-from gold -as gold gold; design -copy-from gate -as gate gate; equiv_make gold gate equiv; hierarchy -top equiv; equiv_simple; equiv_status; equiv_induct; equiv_status\"",
-  "seconds": 0.03,
+  "seconds": 0.04,
   "fev": {
    "matched": [
     "sum",
@@ -1391,7 +1652,7 @@
   "case": "fev_eco",
   "scene": "L8 run 2",
   "command": "yosys -p \"read_verilog sacc.sv; prep -top sacc; rename sacc gold; design -stash gold; read_verilog sacc_gates_eco.v; prep -top sacc_gates_eco; rename sacc_gates_eco gate; design -stash gate; design -copy-from gold -as gold gold; design -copy-from gate -as gate gate; equiv_make gold gate equiv; hierarchy -top equiv; equiv_simple; equiv_status; equiv_induct; equiv_status\"",
-  "seconds": 0.04,
+  "seconds": 0.06,
   "fev": {
    "matched": [
     "sum",
@@ -1430,7 +1691,7 @@
   "case": "fev_inv",
   "scene": "L8 run 3",
   "command": "yosys -p \"read_verilog sacc.sv; prep -top sacc; rename sacc gold; design -stash gold; read_verilog sacc_gates_inv.v; prep -top sacc_gates_inv; rename sacc_gates_inv gate; design -stash gate; design -copy-from gold -as gold gold; design -copy-from gate -as gate gate; equiv_make gold gate equiv; hierarchy -top equiv; equiv_simple; equiv_status; equiv_induct; equiv_status\"",
-  "seconds": 0.03,
+  "seconds": 0.05,
   "fev": {
    "matched": [
     "sum",
