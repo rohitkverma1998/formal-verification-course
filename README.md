@@ -9,35 +9,36 @@ Nine lessons, each about 50 minutes, played in the browser with a voice you can 
 English (India) voice, "Neerja"). Every term is defined and every idea is shown step by step on an example.
 
 1. **Why formal?** What formal verification is, where it fits next to simulation, its limits, and how teams make it scale.
-   ([video](https://youtu.be/QbTJ0MiHRv4))
+   ([video](https://youtu.be/WOaiJ5cJxSA))
 2. **Inside the tools.** BDDs, SAT, model checking, bounded model checking and induction.
-   ([video](https://youtu.be/WJ41QDNlebM))
+   ([video](https://youtu.be/vIKM4nvU4i0))
 3. **SystemVerilog Assertions.** Immediate and concurrent assertions, sequences, properties, implication and sampled-value functions.
-   ([video](https://youtu.be/tXRB-B7ZsQk))
+   ([video](https://youtu.be/X2uNojyYAVE))
 4. **Formal property verification.** Bringing up FPV step by step on a small design: covers first, assumptions,
    assertions, clocks and resets, then four real debug runs; FPV versus simulation and the four ways to use it.
-   ([video](https://youtu.be/D1FAe19fcV4))
+   ([video](https://youtu.be/Vs24gNzC2xQ))
 5. **Formal for design exploration.** How designers use formal on brand-new RTL before any testbench exists: covers as
    questions, the exploration loop, bug or illegal input, the over-constraint trap, shrinking a design, and handing the
-   properties on. ([video](https://youtu.be/SWKhuGwfa1Y))
+   properties on. ([video](https://youtu.be/5lVSCJlPMW8))
 6. **Formal to verify a design.** How verification engineers use formal on a finished block: the FPV plan, end-to-end
    checks that follow one byte, bug hunting (bounded runs and their blind spots, reaching a deep bug), then signoff
    (full proofs with induction and helper facts, a planted-bug check, an assumption audit, exit criteria).
-   ([video](https://youtu.be/-jCXKVSBXi4))
+   ([video](https://youtu.be/HACOiqPxuDM))
 7. **Formal apps.** Ready-made formal flows for one job each: connectivity checks generated from a connection table
    (swapped wires, an inverted mux, a dead source), X propagation with two copies of the design (a bug that plain
    simulation hides), register checks generated from a register map (reset value, write-1-to-clear, address decode),
    full proofs, and a tour of the other apps.
-   ([video](https://youtu.be/1cGIG0bs7TU))
+   ([video](https://youtu.be/NAgy-XSUr2Y))
 8. **Formal equivalence verification.** Proving two versions of a design behave the same: where it runs in a chip
    flow, key points and logic cones, an RTL design against its gate netlist (a bad hand edit found, flops that do not
    match by name), sequential equivalence for a re-encoded state machine (full proof with a state map, two planted
    bugs), don't cares, setup and debugging.
-   ([video](https://youtu.be/JQR1UfDxbS8))
+   ([video](https://youtu.be/vPQRQq57DcU))
 9. **False positives in formal.** When a formal pass is wrong: one real bug hidden eight ways (a bound that is too
    small, an over-strong assumption, assumptions that contradict, reset held for ever, an assume typed for an assert,
    a vacuous check, a check that can never fail, checks that were never built), and how to catch each one with covers,
    status words, check counts and mutation testing.
+   ([video](https://youtu.be/dL80xcu24kw))
 
 Each lesson also has an interview-style drill, and a **Real interview questions** list: questions people report being
 asked, copied from public pages with a link to each source (and the company, when the page names it), with short
